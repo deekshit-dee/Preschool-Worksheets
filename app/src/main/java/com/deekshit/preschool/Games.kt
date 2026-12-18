@@ -1,0 +1,495 @@
+package com.deekshit.preschool
+
+import android.graphics.Bitmap
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Region
+import android.graphics.Typeface
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlin.math.min
+
+// ---------------------------------------------------------------- Letter sets
+
+class GlyphSet(val label: String, val items: List<String>)
+
+val EN_CAPS = ('A'..'Z').map { it.toString() }
+val EN_SMALL = ('a'..'z').map { it.toString() }
+val NUMBERS = (0..10).map { it.toString() }
+val TE_VOWELS = "అ ఆ ఇ ఈ ఉ ఊ ఋ ఎ ఏ ఐ ఒ ఓ ఔ అం అః".split(" ")
+val TE_CONS = "క ఖ గ ఘ ఙ చ ఛ జ ఝ ఞ ట ఠ డ ఢ ణ త థ ద ధ న ప ఫ బ భ మ య ర ల వ శ ష స హ ళ క్ష ఱ".split(" ")
+val HI_VOWELS = "अ आ इ ई उ ऊ ऋ ए ऐ ओ औ अं अः".split(" ")
+val HI_CONS = "क ख ग घ ङ च छ ज झ ञ ट ठ ड ढ ण त थ द ध न प फ ब भ म य र ल व श ष स ह क्ष त्र ज्ञ".split(" ")
+
+fun letterSets(lang: Lang): List<GlyphSet> {
+    val en = listOf(GlyphSet("A B C", EN_CAPS), GlyphSet("a b c", EN_SMALL))
+    return when (lang) {
+        Lang.TE -> listOf(GlyphSet("అ ఆ ఇ", TE_VOWELS), GlyphSet("క ఖ గ", TE_CONS)) + en
+        Lang.HI -> listOf(GlyphSet("अ आ इ", HI_VOWELS), GlyphSet("क ख ग", HI_CONS)) + en
+        Lang.EN -> en
+    }
+}
+
+/** Paint and position that fit [glyph] into a w×h box (used for drawing, scoring and PDFs). */
+fun glyphLayout(glyph: String, w: Float, h: Float, fill: Float = 0.78f): Triple<Paint, Float, Float> {
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    p.typeface = Typeface.DEFAULT_BOLD
+    p.textSize = min(w, h) * 0.7f
+    val b = android.graphics.Rect()
+    p.getTextBounds(glyph, 0, glyph.length, b)
+    val k = min(w * fill / b.width().coerceAtLeast(1), h * fill / b.height().coerceAtLeast(1))
+    p.textSize = p.textSize * k
+    p.getTextBounds(glyph, 0, glyph.length, b)
+    val x = (w - b.width()) / 2f - b.left
+    val y = (h - b.height()) / 2f - b.top
+    return Triple(p, x, y)
+}
+
+/** Returns (coverage of the letter, share of the child's ink that stayed on the letter). */
+fun scoreTrace(glyph: String, w: Int, h: Int, strokes: List<List<Offset>>, strokePx: Float): Pair<Float, Float> {
+    if (w <= 0 || h <= 0 || strokes.isEmpty()) return 0f to 0f
+    val k = 0.5f
+    val bw = (w * k).toInt().coerceAtLeast(1)
+    val bh = (h * k).toInt().coerceAtLeast(1)
+    val (paint, x, y) = glyphLayout(glyph, w.toFloat(), h.toFloat())
+
+    val glyphBmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+    android.graphics.Canvas(glyphBmp).apply { scale(k, k); drawText(glyph, x, y, paint) }
+
+    val tolPaint = Paint(paint).apply { style = Paint.Style.FILL_AND_STROKE; strokeWidth = strokePx * 1.1f }
+    val tolBmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+    android.graphics.Canvas(tolBmp).apply { scale(k, k); drawText(glyph, x, y, tolPaint) }
+
+    val inkPaint = Paint().apply {
+        style = Paint.Style.STROKE; strokeWidth = strokePx; strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND; color = android.graphics.Color.BLACK
+    }
+    val inkBmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+    val ic = android.graphics.Canvas(inkBmp)
+    ic.scale(k, k)
+    strokes.forEach { pts ->
+        if (pts.isEmpty()) return@forEach
+        val path = android.graphics.Path()
+        path.moveTo(pts[0].x, pts[0].y)
+        if (pts.size == 1) path.lineTo(pts[0].x + 0.1f, pts[0].y)
+        for (i in 1 until pts.size) path.lineTo(pts[i].x, pts[i].y)
+        ic.drawPath(path, inkPaint)
+    }
+
+    var g = 0; var gHit = 0; var ink = 0; var inkOn = 0
+    val step = 2
+    var yy = 0
+    while (yy < bh) {
+        var xx = 0
+        while (xx < bw) {
+            val isGlyph = (glyphBmp.getPixel(xx, yy) ushr 24) > 60
+            val isInk = (inkBmp.getPixel(xx, yy) ushr 24) > 60
+            if (isGlyph) { g++; if (isInk) gHit++ }
+            if (isInk) { ink++; if ((tolBmp.getPixel(xx, yy) ushr 24) > 0) inkOn++ }
+            xx += step
+        }
+        yy += step
+    }
+    glyphBmp.recycle(); tolBmp.recycle(); inkBmp.recycle()
+    val coverage = if (g == 0) 0f else gHit.toFloat() / g
+    val accuracy = if (ink == 0) 0f else inkOn.toFloat() / ink
+    return coverage to accuracy
+}
+
+// ---------------------------------------------------------------- Tracing
+
+@Composable
+fun TracingScreen(s: AppState, numbers: Boolean) {
+    val act = if (numbers) Act.TRACE_NUMBERS else Act.TRACE_LETTERS
+    val sets = if (numbers) listOf(GlyphSet("0 – 10", NUMBERS)) else letterSets(s.lang)
+    var setIdx by remember { mutableIntStateOf(0) }
+    val set = sets[setIdx.coerceIn(0, sets.size - 1)]
+    var idx by remember(setIdx) { mutableIntStateOf(0) }
+    val glyph = set.items[idx.coerceIn(0, set.items.size - 1)]
+    val strokes = remember(glyph) { mutableStateListOf<SnapshotStateList<Offset>>() }
+    var board by remember { mutableStateOf(IntSize.Zero) }
+    var celebrate by remember { mutableStateOf(false) }
+    var message by remember(glyph) { mutableStateOf(s.t(S.traceHint)) }
+    val strokePx = with(LocalDensity.current) { 24.dp.toPx() }
+    val inkColor = Color(0xFFFF6B3D)
+
+    LaunchedEffect(glyph) { s.sayText(glyph) }
+    LaunchedEffect(celebrate) {
+        if (celebrate) {
+            delay(1300); celebrate = false
+            idx = (idx + 1) % set.items.size
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(s, act.emoji + " " + s.t(act.title))
+            if (sets.size > 1) {
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
+                    sets.forEachIndexed { i, g -> Chip(g.label, i == setIdx) { setIdx = i } }
+                }
+            }
+            Text(message, Modifier.fillMaxWidth().padding(8.dp), fontSize = 20.sp, color = Ink,
+                textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+            Box(
+                Modifier.fillMaxWidth().aspectRatio(1f).padding(12.dp).clip(RoundedCornerShape(24.dp))
+                    .background(Color.White)
+            ) {
+                Canvas(
+                    Modifier.fillMaxSize().onSizeChanged { board = it }.pointerInput(glyph) {
+                        detectDragGestures(
+                            onDragStart = { o -> strokes.add(mutableStateListOf(o)) },
+                            onDrag = { change, _ -> change.consume(); strokes.lastOrNull()?.add(change.position) }
+                        )
+                    }
+                ) {
+                    drawIntoCanvas { c ->
+                        val (p, x, y) = glyphLayout(glyph, size.width, size.height)
+                        p.color = 0xFFE6E6F5.toInt()
+                        c.nativeCanvas.drawText(glyph, x, y, p)
+                        p.style = Paint.Style.STROKE
+                        p.strokeWidth = 5f
+                        p.pathEffect = DashPathEffect(floatArrayOf(20f, 14f), 0f)
+                        p.color = 0xFF8C8CC4.toInt()
+                        c.nativeCanvas.drawText(glyph, x, y, p)
+                    }
+                    strokes.forEach { st ->
+                        if (st.size == 1) {
+                            drawCircle(inkColor, strokePx / 2f, st[0])
+                        } else if (st.size > 1) {
+                            val path = Path()
+                            path.moveTo(st[0].x, st[0].y)
+                            for (i in 1 until st.size) path.lineTo(st[i].x, st[i].y)
+                            drawPath(path, inkColor.copy(alpha = 0.85f),
+                                style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        }
+                    }
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RoundIcon("◀") { idx = (idx - 1 + set.items.size) % set.items.size }
+                RoundIcon("🔊") { s.sayText(glyph) }
+                BigButton(s.t(S.clear), color = Color.Gray, modifier = Modifier.weight(1f)) { strokes.clear() }
+                RoundIcon("▶") { idx = (idx + 1) % set.items.size }
+            }
+            Spacer(Modifier.height(8.dp))
+            BigButton("✔ " + s.t(S.check), color = Good, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                val (cov, acc) = scoreTrace(glyph, board.width, board.height, strokes.map { it.toList() }, strokePx)
+                when {
+                    cov >= 0.5f && acc >= 0.55f -> {
+                        message = s.t(S.great); s.say(S.great); s.award(act); celebrate = true
+                    }
+                    acc < 0.55f && strokes.isNotEmpty() -> { message = s.t(S.stayOnLine); s.say(S.stayOnLine); strokes.clear() }
+                    else -> { message = s.t(S.traceMore); s.say(S.traceMore) }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        Celebrate(celebrate)
+    }
+}
+
+@Composable
+fun RoundIcon(text: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(56.dp).clip(CircleShape).background(Color.White).border(2.dp, Indigo, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Text(text, fontSize = 24.sp, color = Indigo) }
+}
+
+// ---------------------------------------------------------------- Choice games
+
+class Round<T>(val prompt: String, val options: List<T>, val answer: T, val praise: String)
+
+@Composable
+fun <T> ChoiceGame(
+    s: AppState,
+    act: Act,
+    columns: Int,
+    makeRound: () -> Round<T>,
+    header: @Composable (Round<T>) -> Unit,
+    option: @Composable (T) -> Unit,
+) {
+    var n by remember { mutableIntStateOf(0) }
+    val r = remember(n) { makeRound() }
+    var wrong by remember(n) { mutableStateOf(setOf<Int>()) }
+    var won by remember(n) { mutableStateOf(false) }
+
+    LaunchedEffect(n) { s.sayText(r.prompt) }
+    LaunchedEffect(won) { if (won) { delay(1500); n++ } }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            TopBar(s, act.emoji + " " + s.t(act.title))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(r.prompt, Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Ink)
+                RoundIcon("🔊") { s.sayText(r.prompt) }
+            }
+            header(r)
+            Spacer(Modifier.height(8.dp))
+            r.options.withIndex().toList().chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                    row.forEach { (i, opt) ->
+                        val border = when {
+                            won && opt == r.answer -> Good
+                            i in wrong -> Bad
+                            else -> Color(0xFFDADAEA)
+                        }
+                        Box(
+                            Modifier.weight(1f).aspectRatio(1f).padding(6.dp).clip(RoundedCornerShape(22.dp))
+                                .background(if (i in wrong) Color(0xFFFFEBEE) else Color.White)
+                                .border(4.dp, border, RoundedCornerShape(22.dp))
+                                .clickable {
+                                    if (won) return@clickable
+                                    if (opt == r.answer) {
+                                        won = true; s.award(act); s.sayText(r.praise)
+                                    } else {
+                                        wrong = wrong + i; s.say(S.tryAgain)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) { option(opt) }
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        Celebrate(won)
+    }
+}
+
+@Composable
+fun CountingScreen(s: AppState) {
+    val age = s.current?.age ?: 4
+    val maxN = when {
+        age <= 3 -> 5
+        age == 4 -> 10
+        else -> 15
+    }
+    val emoji = remember { arrayOf(EMOJIS.random()) }
+    ChoiceGame(
+        s, Act.COUNTING, columns = 3,
+        makeRound = {
+            emoji[0] = EMOJIS.random()
+            val n = (1..maxN).random()
+            val others = (1..maxN).filter { it != n }.shuffled().take(2)
+            Round(s.t(S.countPrompt), (others + n).shuffled(), n, "$n! " + s.t(S.great))
+        },
+        header = { r ->
+            Column(
+                Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFFFFF0F0))
+                    .padding(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                List(r.answer) { emoji[0] }.chunked(5).forEach { row ->
+                    Row { row.forEach { Text(it, fontSize = 40.sp, modifier = Modifier.padding(4.dp)) } }
+                }
+            }
+        },
+        option = { Text("$it", fontSize = 48.sp, fontWeight = FontWeight.Bold, color = Indigo) }
+    )
+}
+
+@Composable
+fun MatchingScreen(s: AppState) {
+    val age = s.current?.age ?: 4
+    val count = if (age <= 3) 4 else 6
+    ChoiceGame(
+        s, Act.MATCHING, columns = if (count == 4) 2 else 3,
+        makeRound = {
+            val pick = EMOJIS.shuffled().take(count)
+            Round(s.t(S.matchPrompt), pick, pick.random(), s.t(S.great))
+        },
+        header = { r ->
+            Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(130.dp).clip(RoundedCornerShape(26.dp)).background(Color(0xFFD9F2C7)),
+                    contentAlignment = Alignment.Center
+                ) { Text(r.answer, fontSize = 80.sp) }
+            }
+        },
+        option = { Text(it, fontSize = 56.sp) }
+    )
+}
+
+@Composable
+fun ShapesScreen(s: AppState) {
+    val palette = COLOURS.filter { it.color != Color.White && it.color != Color(0xFF212121) }
+    ChoiceGame(
+        s, Act.SHAPES, columns = 2,
+        makeRound = {
+            val kinds = ShapeKind.entries.shuffled().take(4)
+            val cols = palette.shuffled()
+            val opts = kinds.mapIndexed { i, k -> k to cols[i % cols.size].color }
+            val ans = opts.random()
+            Round(String.format(S.wherePrompt.get(s.lang), ans.first.label.get(s.lang)), opts, ans,
+                ans.first.label.get(s.lang) + ". " + s.t(S.great))
+        },
+        header = {},
+        option = { (kind, color) ->
+            Canvas(Modifier.fillMaxSize().padding(14.dp)) {
+                drawPath(shapePath(kind, size), color)
+            }
+        }
+    )
+}
+
+@Composable
+fun ColoursScreen(s: AppState) {
+    ChoiceGame(
+        s, Act.COLOURS, columns = 2,
+        makeRound = {
+            val opts = COLOURS.shuffled().take(4)
+            val ans = opts.random()
+            Round(String.format(S.wherePrompt.get(s.lang), ans.label.get(s.lang)), opts, ans,
+                ans.label.get(s.lang) + ". " + s.t(S.great))
+        },
+        header = {},
+        option = { item ->
+            Canvas(Modifier.fillMaxSize().padding(18.dp)) {
+                drawCircle(item.color)
+                drawCircle(Color(0xFFBDBDBD), style = Stroke(width = 4f))
+            }
+        }
+    )
+}
+
+// ---------------------------------------------------------------- Colouring
+
+fun hitPart(pic: Picture, side: Float, o: Offset): Int {
+    for (i in pic.parts.indices.reversed()) {
+        val ap = partPath(pic.parts[i], side).asAndroidPath()
+        val rf = RectF()
+        @Suppress("DEPRECATION")
+        ap.computeBounds(rf, true)
+        val clip = Region(rf.left.toInt() - 1, rf.top.toInt() - 1, rf.right.toInt() + 1, rf.bottom.toInt() + 1)
+        val r = Region()
+        r.setPath(ap, clip)
+        if (r.contains(o.x.toInt(), o.y.toInt())) return i
+    }
+    return -1
+}
+
+@Composable
+fun ColouringScreen(s: AppState) {
+    var pic by remember { mutableIntStateOf(0) }
+    val picture = PICTURES[pic]
+    val fills = remember(pic) { mutableStateListOf<Color>().apply { repeat(picture.parts.size) { add(Color.White) } } }
+    var brush by remember { mutableStateOf(COLOURS[0]) }
+    val awarded = remember { mutableStateListOf<Int>() }
+    var celebrate by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { s.say(S.colouringPrompt) }
+    LaunchedEffect(celebrate) { if (celebrate) { delay(1300); celebrate = false } }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            TopBar(s, Act.COLOURING.emoji + " " + s.t(Act.COLOURING.title))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                RoundIcon("◀") { pic = (pic - 1 + PICTURES.size) % PICTURES.size }
+                Text(picture.name.get(s.lang), Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center, color = Ink)
+                RoundIcon("▶") { pic = (pic + 1) % PICTURES.size }
+            }
+            Box(
+                Modifier.fillMaxWidth().aspectRatio(1f).padding(12.dp).clip(RoundedCornerShape(20.dp))
+                    .background(Color.White)
+            ) {
+                Canvas(
+                    Modifier.fillMaxSize().pointerInput(pic) {
+                        detectTapGestures { o ->
+                            val i = hitPart(picture, size.width.toFloat(), o)
+                            if (i >= 0) fills[i] = brush.color
+                        }
+                    }
+                ) {
+                    val side = size.width
+                    picture.parts.forEachIndexed { i, part ->
+                        val p = partPath(part, side)
+                        drawPath(p, fills[i])
+                        drawPath(p, Ink, style = Stroke(width = 5f, join = StrokeJoin.Round))
+                    }
+                }
+            }
+            COLOURS.chunked(5).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    row.forEach { item ->
+                        Box(
+                            Modifier.padding(4.dp).size(54.dp).clip(CircleShape).background(item.color)
+                                .border(if (brush == item) 5.dp else 2.dp, if (brush == item) Indigo else Color.LightGray, CircleShape)
+                                .clickable { brush = item; s.sayText(item.label.get(s.lang)) }
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            BigButton("✔ " + s.t(S.done), color = Good, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                s.say(S.great)
+                celebrate = true
+                if (pic !in awarded && fills.any { it != Color.White }) {
+                    awarded.add(pic); s.award(Act.COLOURING)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        Celebrate(celebrate)
+    }
+}

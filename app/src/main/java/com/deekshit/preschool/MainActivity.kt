@@ -1,0 +1,430 @@
+package com.deekshit.preschool
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+val Cream = Color(0xFFFFF8E7)
+val Indigo = Color(0xFF5B5BD6)
+val Ink = Color(0xFF2B2B3C)
+val Good = Color(0xFF2E9E44)
+val Bad = Color(0xFFE53935)
+
+class MainActivity : ComponentActivity() {
+    private lateinit var speaker: Speaker
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        speaker = Speaker(this)
+        val state = AppState(applicationContext, speaker)
+        setContent {
+            MaterialTheme(colorScheme = lightColorScheme(primary = Indigo, secondary = Color(0xFFFF8F00))) {
+                App(state)
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        speaker.shutdown()
+        super.onDestroy()
+    }
+}
+
+@Composable
+fun App(s: AppState) {
+    BackHandler(enabled = s.screen != Screen.Profiles) { s.back() }
+    Surface(Modifier.fillMaxSize(), color = Cream) {
+        Box(Modifier.safeDrawingPadding()) {
+            when (val sc = s.screen) {
+                Screen.Profiles -> ProfilesScreen(s)
+                is Screen.EditChild -> EditChildScreen(s, sc.child)
+                Screen.Home -> HomeScreen(s)
+                Screen.Print -> PrintScreen(s)
+                Screen.Parent -> ParentScreen(s)
+                is Screen.Play -> when (sc.act) {
+                    Act.TRACE_LETTERS -> TracingScreen(s, numbers = false)
+                    Act.TRACE_NUMBERS -> TracingScreen(s, numbers = true)
+                    Act.COUNTING -> CountingScreen(s)
+                    Act.MATCHING -> MatchingScreen(s)
+                    Act.SHAPES -> ShapesScreen(s)
+                    Act.COLOURS -> ColoursScreen(s)
+                    Act.COLOURING -> ColouringScreen(s)
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Shared pieces
+
+@Composable
+fun TopBar(s: AppState, title: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(Color.White).clickable { s.back() },
+            contentAlignment = Alignment.Center
+        ) { Text("←", fontSize = 26.sp, color = Ink) }
+        Text(
+            title, Modifier.weight(1f).padding(horizontal = 12.dp),
+            fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink, maxLines = 1
+        )
+        s.tick // re-read stars when they change
+        val c = s.current
+        if (c != null) {
+            Text("⭐ ${c.totalStars}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
+        }
+    }
+    VoiceWarning(s)
+}
+
+@Composable
+fun VoiceWarning(s: AppState) {
+    val m = s.speaker.missing ?: return
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFFFFE0B2)).clickable { s.speaker.missing = null }.padding(10.dp)
+    ) { Text(S.voiceMissing.get(m) + "  ✕", fontSize = 13.sp, color = Ink) }
+}
+
+@Composable
+fun BigButton(text: String, color: Color = Indigo, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Button(
+        onClick = onClick, modifier = modifier.height(56.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = color),
+        shape = RoundedCornerShape(18.dp)
+    ) { Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.padding(4.dp).clip(RoundedCornerShape(20.dp))
+            .background(if (selected) Indigo else Color.White)
+            .border(2.dp, Indigo, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp)
+    ) { Text(text, color = if (selected) Color.White else Indigo, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+}
+
+@Composable
+fun Celebrate(show: Boolean) {
+    if (!show) return
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text("⭐", fontSize = 140.sp)
+    }
+}
+
+@Composable
+fun Card(color: Color = Color.White, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(color).padding(14.dp),
+        content = content
+    )
+}
+
+// ---------------------------------------------------------------- Profiles
+
+@Composable
+fun ProfilesScreen(s: AppState) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("📚✏️🎨", fontSize = 44.sp)
+        Text(S.appName.en, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Indigo)
+        Spacer(Modifier.height(8.dp))
+        listOf(Lang.EN, Lang.TE, Lang.HI).forEach {
+            Text(S.whoIsLearning.get(it), fontSize = 17.sp, color = Ink, textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(16.dp))
+        s.tick
+        s.children.forEach { c ->
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(20.dp))
+                    .background(Color.White).clickable {
+                        s.current = c; s.screen = Screen.Home
+                    }.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(c.avatar, fontSize = 48.sp)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(c.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Text("⭐ ${c.totalStars}   ·   ${c.lang.label}", fontSize = 15.sp, color = Color.Gray)
+                }
+                Text("✎", fontSize = 26.sp, color = Indigo,
+                    modifier = Modifier.clickable { s.screen = Screen.EditChild(c) }.padding(8.dp))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        BigButton("+  " + S.addChild.en + " / " + S.addChild.te + " / " + S.addChild.hi,
+            modifier = Modifier.fillMaxWidth()) { s.screen = Screen.EditChild(null) }
+    }
+}
+
+val AVATARS = listOf("🦁", "🐯", "🐼", "🐰", "🦊", "🐻", "🐨", "🐸", "🦄", "🐥", "🐶", "🐱")
+
+@Composable
+fun EditChildScreen(s: AppState, child: Child?) {
+    var name by remember { mutableStateOf(child?.name ?: "") }
+    var avatar by remember { mutableStateOf(child?.avatar ?: AVATARS.random()) }
+    var age by remember { mutableStateOf(child?.age ?: 4) }
+    var lang by remember { mutableStateOf(child?.lang ?: Lang.EN) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Text(S.editChild.get(lang), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = name, onValueChange = { name = it.take(20) },
+            label = { Text(S.childName.get(lang)) }, singleLine = true, modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(S.language.get(lang), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Row { Lang.entries.forEach { l -> Chip(l.label, lang == l) { lang = l } } }
+        Spacer(Modifier.height(12.dp))
+        Text(S.age.get(lang), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Row { (2..6).forEach { a -> Chip("$a", age == a) { age = a } } }
+        Spacer(Modifier.height(12.dp))
+        Text(S.avatar.get(lang), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        AVATARS.chunked(6).forEach { row ->
+            Row {
+                row.forEach { a ->
+                    Box(
+                        Modifier.padding(4.dp).size(52.dp).clip(CircleShape)
+                            .background(if (a == avatar) Color(0xFFFFE082) else Color.White)
+                            .clickable { avatar = a },
+                        contentAlignment = Alignment.Center
+                    ) { Text(a, fontSize = 30.sp) }
+                }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BigButton(S.save.get(lang), modifier = Modifier.weight(1f)) {
+                val n = name.trim()
+                if (n.isNotEmpty()) {
+                    if (child == null) {
+                        val c = Child(name = n, avatar = avatar, age = age, lang = lang)
+                        s.children.add(c)
+                    } else {
+                        child.name = n; child.avatar = avatar; child.age = age; child.lang = lang
+                    }
+                    s.save()
+                    s.screen = Screen.Profiles
+                }
+            }
+            BigButton(S.cancel.get(lang), color = Color.Gray, modifier = Modifier.weight(1f)) {
+                s.screen = Screen.Profiles
+            }
+        }
+        if (child != null) {
+            Spacer(Modifier.height(24.dp))
+            TextButton(onClick = { confirmDelete = true }) {
+                Text(S.delete.get(lang), color = Bad, fontSize = 16.sp)
+            }
+        }
+    }
+    if (confirmDelete && child != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            text = { Text(S.deleteConfirm.get(lang)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    s.children.remove(child)
+                    if (s.current == child) s.current = null
+                    s.save(); confirmDelete = false; s.screen = Screen.Profiles
+                }) { Text(S.delete.get(lang), color = Bad) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(S.cancel.get(lang)) } }
+        )
+    }
+}
+
+// ---------------------------------------------------------------- Home
+
+@Composable
+fun HomeScreen(s: AppState) {
+    val c = s.current ?: run { s.screen = Screen.Profiles; return }
+    s.tick
+    val done = c.doneOn[dayKey()] ?: emptySet<String>()
+    val plan = s.planFor(c)
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(c.avatar, fontSize = 44.sp)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(c.name, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text("⭐ ${c.totalStars}", fontSize = 18.sp, color = Ink)
+            }
+            TextButton(onClick = { s.screen = Screen.Profiles }) { Text(s.t(S.switchChild)) }
+        }
+        Row { Lang.entries.forEach { l -> Chip(l.label, c.lang == l) { c.lang = l; s.save() } } }
+        VoiceWarning(s)
+        Spacer(Modifier.height(10.dp))
+
+        Card(color = Color(0xFFFFF0C2)) {
+            Text("📅 " + s.t(S.todayPlan), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Spacer(Modifier.height(6.dp))
+            plan.forEach { a ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp))
+                        .background(Color.White).clickable { s.screen = Screen.Play(a) }.padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(a.emoji, fontSize = 26.sp)
+                    Text(s.t(a.title), Modifier.weight(1f).padding(start = 10.dp), fontSize = 18.sp, color = Ink)
+                    Text(if (a.key in done) "✅" else "⬜", fontSize = 22.sp)
+                }
+            }
+            if (plan.all { it.key in done }) {
+                Text("🎉 " + s.t(S.planDone), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Good,
+                    modifier = Modifier.padding(top = 6.dp))
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        Text(s.t(S.activities), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Spacer(Modifier.height(6.dp))
+        Act.entries.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { a ->
+                    Column(
+                        Modifier.weight(1f).padding(vertical = 5.dp).height(120.dp)
+                            .clip(RoundedCornerShape(22.dp)).background(Color(a.color))
+                            .clickable { s.screen = Screen.Play(a) }.padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(a.emoji, fontSize = 40.sp)
+                        Text(s.t(a.title), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Ink,
+                            textAlign = TextAlign.Center)
+                        Text("⭐ ${c.stars[a.key] ?: 0}", fontSize = 14.sp, color = Ink)
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BigButton("🖨️ " + s.t(S.printables), color = Color(0xFF00897B), modifier = Modifier.weight(1f)) {
+                s.screen = Screen.Print
+            }
+            BigButton("👪 " + s.t(S.parents), color = Color(0xFF6D4C41), modifier = Modifier.weight(1f)) {
+                s.screen = Screen.Parent
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Parents
+
+@Composable
+fun ParentScreen(s: AppState) {
+    val c = s.current ?: return
+    s.tick
+    var tipLang by remember { mutableStateOf(c.lang) }
+    Column(Modifier.fillMaxSize()) {
+        TopBar(s, "👪 " + s.t(S.parents))
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
+            Card {
+                Text("${c.avatar} ${c.name} · ${c.age} ${s.t(S.years)}", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(s.t(S.totalStars) + ": ⭐ ${c.totalStars}", fontSize = 17.sp)
+            }
+            Spacer(Modifier.height(12.dp))
+            Card {
+                Text(s.t(S.last7), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                val days = (-6..0).map { dayKey(it) }
+                val vals = days.map { c.daily[it] ?: 0 }
+                val max = (vals.maxOrNull() ?: 0).coerceAtLeast(1)
+                Row(Modifier.fillMaxWidth().height(140.dp), verticalAlignment = Alignment.Bottom) {
+                    days.forEachIndexed { i, d ->
+                        Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Bottom) {
+                            Text("${vals[i]}", fontSize = 12.sp)
+                            Box(
+                                Modifier.width(22.dp).height((100f * vals[i] / max).dp.coerceAtLeast(2.dp))
+                                    .clip(RoundedCornerShape(6.dp)).background(Indigo)
+                            )
+                            Text(d.substring(8), fontSize = 12.sp, color = Color.Gray)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Card {
+                Text(s.t(S.progress), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                val max = (Act.entries.maxOfOrNull { c.stars[it.key] ?: 0 } ?: 0).coerceAtLeast(1)
+                Act.entries.forEach { a ->
+                    val v = c.stars[a.key] ?: 0
+                    Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(a.emoji + " " + s.t(a.title), Modifier.width(150.dp), fontSize = 14.sp, maxLines = 1)
+                        Box(Modifier.weight(1f).height(16.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFEDEDF7))) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(v.toFloat() / max).background(Color(a.color).copy(alpha = 1f))
+                                .border(1.dp, Indigo.copy(alpha = 0.4f), RoundedCornerShape(8.dp)))
+                        }
+                        Text(" $v", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Card(color = Color(0xFFE8F5E9)) {
+                Text("💡 " + S.tips.get(tipLang), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Row { Lang.entries.forEach { l -> Chip(l.label, tipLang == l) { tipLang = l } } }
+                Text("• " + S.generalTip.get(tipLang), fontSize = 15.sp, modifier = Modifier.padding(vertical = 6.dp))
+                Act.entries.forEach { a ->
+                    Text(a.emoji + " " + a.title.get(tipLang), fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 8.dp))
+                    Text(a.tip.get(tipLang), fontSize = 15.sp)
+                }
+            }
+        }
+    }
+}

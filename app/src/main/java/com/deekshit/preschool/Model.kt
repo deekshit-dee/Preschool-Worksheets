@@ -1,0 +1,350 @@
+package com.deekshit.preschool
+
+import android.content.Context
+import android.speech.tts.TextToSpeech
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+
+// ---------------------------------------------------------------- Languages
+
+enum class Lang(val code: String, val label: String, val locale: Locale) {
+    EN("en", "English", Locale("en", "IN")),
+    TE("te", "తెలుగు", Locale("te", "IN")),
+    HI("hi", "हिन्दी", Locale("hi", "IN"));
+
+    companion object {
+        fun from(c: String?): Lang = entries.firstOrNull { it.code == c } ?: EN
+    }
+}
+
+/** One piece of text in the three languages. */
+class L(val en: String, val te: String, val hi: String) {
+    fun get(l: Lang): String = when (l) {
+        Lang.EN -> en
+        Lang.TE -> te
+        Lang.HI -> hi
+    }
+}
+
+object S {
+    val appName = L("Preschool Worksheets", "ప్రీస్కూల్ వర్క్‌షీట్లు", "प्रीस्कूल वर्कशीट")
+    val whoIsLearning = L("Who is learning today?", "ఈరోజు ఎవరు నేర్చుకుంటున్నారు?", "आज कौन सीख रहा है?")
+    val addChild = L("Add child", "పిల్లలను జోడించు", "बच्चा जोड़ें")
+    val editChild = L("Child profile", "పిల్లల ప్రొఫైల్", "बच्चे की प्रोफ़ाइल")
+    val childName = L("Child's name", "పిల్లల పేరు", "बच्चे का नाम")
+    val age = L("Age", "వయస్సు", "उम्र")
+    val years = L("years", "సంవత్సరాలు", "साल")
+    val language = L("Language", "భాష", "भाषा")
+    val avatar = L("Picture", "బొమ్మ", "तस्वीर")
+    val save = L("Save", "సేవ్", "सेव करें")
+    val cancel = L("Cancel", "రద్దు", "रद्द करें")
+    val delete = L("Delete profile", "ప్రొఫైల్ తొలగించు", "प्रोफ़ाइल हटाएँ")
+    val deleteConfirm = L(
+        "Delete this profile and all its stars? This cannot be undone.",
+        "ఈ ప్రొఫైల్, దాని నక్షత్రాలు అన్నీ తొలగించాలా? ఇది తిరిగి రాదు.",
+        "यह प्रोफ़ाइल और इसके सारे सितारे हटाएँ? यह वापस नहीं होगा।"
+    )
+    val switchChild = L("Change child", "పిల్లలను మార్చు", "बच्चा बदलें")
+    val todayPlan = L("Today's plan", "ఈరోజు ప్రణాళిక", "आज की योजना")
+    val activities = L("Activities", "కార్యకలాపాలు", "गतिविधियाँ")
+    val parents = L("Parents", "తల్లిదండ్రులు", "माता-पिता")
+    val printables = L("Print worksheets", "వర్క్‌షీట్లు ప్రింట్", "वर्कशीट प्रिंट करें")
+    val stars = L("Stars", "నక్షత్రాలు", "सितारे")
+
+    val traceLetters = L("Trace letters", "అక్షరాలు దిద్దు", "अक्षर लिखो")
+    val traceNumbers = L("Trace numbers", "అంకెలు దిద్దు", "अंक लिखो")
+    val counting = L("Counting", "లెక్కపెట్టడం", "गिनती")
+    val matching = L("Matching", "జత చేయడం", "मिलान")
+    val shapes = L("Shapes", "ఆకారాలు", "आकार")
+    val colours = L("Colours", "రంగులు", "रंग")
+    val colouring = L("Colouring", "రంగులు వేయడం", "रंग भरो")
+
+    val traceHint = L("Trace with your finger", "వేలితో దిద్దు", "उँगली से लिखो")
+    val check = L("Check", "చూడు", "जाँचो")
+    val clear = L("Clear", "చెరిపేయి", "मिटाओ")
+    val next = L("Next", "తర్వాత", "आगे")
+    val countPrompt = L("How many are there? Tap the number.", "ఎన్ని ఉన్నాయి? సంఖ్యను నొక్కు.", "कितने हैं? संख्या दबाओ।")
+    val matchPrompt = L("Find the same picture", "అదే బొమ్మను వెతుకు", "वही तस्वीर ढूँढो")
+    val wherePrompt = L("Where is the %s? Tap it.", "%s ఎక్కడ ఉంది? నొక్కు.", "%s कहाँ है? दबाओ।")
+    val colouringPrompt = L("Pick a colour, then tap to fill", "రంగు ఎంచుకుని, నొక్కి నింపు", "रंग चुनो, फिर दबाकर भरो")
+    val done = L("Done", "పూర్తి", "हो गया")
+    val great = L("Well done!", "చాలా బాగుంది!", "बहुत बढ़िया!")
+    val tryAgain = L("Try again", "మళ్ళీ ప్రయత్నించు", "फिर से कोशिश करो")
+    val traceMore = L("Trace a little more", "ఇంకా కొంచెం దిద్దు", "थोड़ा और लिखो")
+    val stayOnLine = L("Stay on the letter", "అక్షరం మీదే దిద్దు", "अक्षर के ऊपर ही लिखो")
+
+    val progress = L("Progress", "ప్రగతి", "प्रगति")
+    val last7 = L("Stars in the last 7 days", "గత 7 రోజుల నక్షత్రాలు", "पिछले 7 दिनों के सितारे")
+    val tips = L("Tips for parents", "తల్లిదండ్రులకు సూచనలు", "माता-पिता के लिए सुझाव")
+    val totalStars = L("Total stars", "మొత్తం నక్షత్రాలు", "कुल सितारे")
+    val doneToday = L("Done today", "ఈరోజు పూర్తి", "आज पूरा हुआ")
+    val planDone = L("Today's plan is complete!", "ఈరోజు ప్రణాళిక పూర్తయింది!", "आज की योजना पूरी हुई!")
+    val voiceMissing = L(
+        "The voice for this language is not installed on this phone. Install it from Settings › Text-to-speech › Google › Install voice data.",
+        "ఈ ఫోన్‌లో తెలుగు వాయిస్ లేదు. Settings › Text-to-speech › Google › Install voice data లో ఇన్‌స్టాల్ చేయండి.",
+        "इस फ़ोन में हिन्दी आवाज़ नहीं है। Settings › Text-to-speech › Google › Install voice data से इंस्टॉल करें।"
+    )
+
+    // Printables
+    val sheetType = L("Choose a worksheet", "వర్క్‌షీట్ ఎంచుకోండి", "वर्कशीट चुनें")
+    val letterSet = L("Letters", "అక్షరాలు", "अक्षर")
+    val makePdf = L("Make worksheet", "వర్క్‌షీట్ తయారుచేయి", "वर्कशीट बनाएँ")
+    val print = L("Print", "ప్రింట్", "प्रिंट")
+    val share = L("Share / Save", "షేర్ / సేవ్", "शेयर / सेव")
+    val ready = L("Worksheet ready", "వర్క్‌షీట్ సిద్ధం", "वर्कशीट तैयार")
+    val nameLabel = L("Name", "పేరు", "नाम")
+    val dateLabel = L("Date", "తేదీ", "तारीख")
+    val pdfTraceInstr = L("Trace the dotted letters.", "చుక్కల అక్షరాలను దిద్దు.", "बिंदु वाले अक्षरों पर लिखो।")
+    val pdfNumberInstr = L("Trace the dotted numbers.", "చుక్కల అంకెలను దిద్దు.", "बिंदु वाले अंकों पर लिखो।")
+    val pdfCountInstr = L("Count and write the number in the box.", "లెక్కపెట్టి పెట్టెలో సంఖ్య రాయి.", "गिनो और डिब्बे में संख्या लिखो।")
+    val pdfShapeInstr = L("Colour the shapes and say their names.", "ఆకారాలకు రంగులు వేసి, వాటి పేర్లు చెప్పు.", "आकारों में रंग भरो और उनके नाम बोलो।")
+    val pdfColouringInstr = L("Colour the picture.", "బొమ్మకు రంగులు వేయి.", "चित्र में रंग भरो।")
+    val numbersSheet = L("Numbers 0–10", "అంకెలు 0–10", "अंक 0–10")
+    val countingSheet = L("Counting", "లెక్కపెట్టడం", "गिनती")
+    val shapesSheet = L("Shapes", "ఆకారాలు", "आकार")
+    val colouringSheet = L("Colouring pages", "రంగుల బొమ్మలు", "रंग भरने के चित्र")
+
+    val generalTip = L(
+        "Keep sessions short: 10–15 minutes is enough at this age. Stop while your child is still enjoying it.",
+        "10–15 నిమిషాలు చాలు. పిల్లలు ఇంకా ఆనందిస్తుండగానే ఆపేయండి.",
+        "10–15 मिनट काफ़ी हैं। बच्चा जब तक मज़े ले रहा हो, तभी रोक दें।"
+    )
+}
+
+// ---------------------------------------------------------------- Activities
+
+enum class Act(val key: String, val emoji: String, val color: Long) {
+    TRACE_LETTERS("trace_letters", "✏️", 0xFFFFD6A5),
+    TRACE_NUMBERS("trace_numbers", "🔢", 0xFFCDE7FF),
+    COUNTING("counting", "🍎", 0xFFFFC6C6),
+    MATCHING("matching", "🧩", 0xFFD9F2C7),
+    SHAPES("shapes", "🔺", 0xFFE6D6FF),
+    COLOURS("colours", "🎨", 0xFFFFF1A8),
+    COLOURING("colouring", "🖍️", 0xFFC8F1EE);
+
+    val title: L
+        get() = when (this) {
+            TRACE_LETTERS -> S.traceLetters
+            TRACE_NUMBERS -> S.traceNumbers
+            COUNTING -> S.counting
+            MATCHING -> S.matching
+            SHAPES -> S.shapes
+            COLOURS -> S.colours
+            COLOURING -> S.colouring
+        }
+
+    val tip: L
+        get() = when (this) {
+            TRACE_LETTERS -> L(
+                "Sit beside your child and say the letter's sound while they trace. Start from the top, and praise effort, not perfection.",
+                "పిల్లలు దిద్దుతున్నప్పుడు పక్కన కూర్చుని ఆ అక్షరాన్ని పలకండి. పై నుండి మొదలుపెట్టమనండి; సరిగ్గా రాకపోయినా ప్రయత్నాన్ని మెచ్చుకోండి.",
+                "बच्चे के पास बैठें और लिखते समय अक्षर की आवाज़ बोलें। ऊपर से शुरू करवाएँ; सही न बने तब भी कोशिश की तारीफ़ करें।"
+            )
+            TRACE_NUMBERS -> L(
+                "After tracing a number, count that many real things together: 3 spoons, 3 toys.",
+                "అంకెను దిద్దిన తర్వాత అన్ని నిజమైన వస్తువులు కలిసి లెక్కపెట్టండి: 3 చెంచాలు, 3 బొమ్మలు.",
+                "अंक लिखने के बाद उतनी ही असली चीज़ें साथ गिनें: 3 चम्मच, 3 खिलौने।"
+            )
+            COUNTING -> L(
+                "Let your child touch each item while counting aloud. Count stairs, fruits and fingers every day.",
+                "లెక్కపెడుతూ ప్రతి వస్తువును వేలితో తాకమనండి. మెట్లు, పండ్లు, వేళ్లు రోజూ లెక్కపెట్టించండి.",
+                "ज़ोर से गिनते समय हर चीज़ को छूने दें। सीढ़ियाँ, फल और उँगलियाँ रोज़ गिनवाएँ।"
+            )
+            MATCHING -> L(
+                "Ask \"Why are these the same?\" to build talking skills. At home, pair socks, shoes or cups.",
+                "\"ఇవి ఎందుకు ఒకేలా ఉన్నాయి?\" అని అడగండి, మాటలు పెరుగుతాయి. ఇంట్లో సాక్సులు, చెప్పులు, కప్పులు జత చేయించండి.",
+                "पूछें \"ये एक जैसे क्यों हैं?\" — इससे बोलना बढ़ता है। घर पर मोज़े, जूते या कप की जोड़ी बनवाएँ।"
+            )
+            SHAPES -> L(
+                "Go on a shape hunt at home: a clock is a circle, a door is a rectangle, a roti is a circle too.",
+                "ఇంట్లో ఆకారాల వేట ఆడండి: గడియారం వృత్తం, తలుపు దీర్ఘచతురస్రం, చపాతీ కూడా వృత్తమే.",
+                "घर में आकार ढूँढने का खेल खेलें: घड़ी गोला है, दरवाज़ा आयत है, रोटी भी गोल है।"
+            )
+            COLOURS -> L(
+                "Name colours during daily routines: \"Pass the red cup\", \"Wear the blue shirt\".",
+                "రోజువారీ పనుల్లో రంగుల పేర్లు వాడండి: \"ఎరుపు గ్లాసు ఇవ్వు\", \"నీలం చొక్కా వేసుకో\".",
+                "रोज़ के कामों में रंगों के नाम लें: \"लाल कप दो\", \"नीली कमीज़ पहनो\"।"
+            )
+            COLOURING -> L(
+                "Colouring builds the finger grip needed for writing. Let your child choose the colours freely.",
+                "రంగులు వేయడం రాయడానికి కావలసిన వేళ్ల పట్టును పెంచుతుంది. రంగులు వాళ్ళనే ఎంచుకోనివ్వండి.",
+                "रंग भरने से लिखने के लिए उँगलियों की पकड़ मज़बूत होती है। रंग बच्चे को खुद चुनने दें।"
+            )
+        }
+
+    companion object {
+        fun from(k: String) = entries.firstOrNull { it.key == k }
+    }
+}
+
+// ---------------------------------------------------------------- Children & storage
+
+class Child(
+    val id: String = UUID.randomUUID().toString(),
+    var name: String,
+    var avatar: String,
+    var age: Int,
+    var lang: Lang,
+    val stars: MutableMap<String, Int> = mutableMapOf(),
+    val daily: MutableMap<String, Int> = mutableMapOf(),
+    val doneOn: MutableMap<String, MutableSet<String>> = mutableMapOf(),
+) {
+    val totalStars: Int get() = stars.values.sum()
+}
+
+fun dayKey(offsetDays: Int = 0): String {
+    val c = Calendar.getInstance()
+    c.add(Calendar.DAY_OF_YEAR, offsetDays)
+    return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(c.time)
+}
+
+fun prettyDate(): String = SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date())
+
+object Store {
+    private const val PREFS = "preschool_store"
+
+    fun load(ctx: Context): List<Child> {
+        val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("children", null)
+            ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            List(arr.length()) { fromJson(arr.getJSONObject(it)) }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun save(ctx: Context, list: List<Child>) {
+        val arr = JSONArray()
+        list.forEach { arr.put(toJson(it)) }
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("children", arr.toString()).apply()
+    }
+
+    private fun toJson(c: Child): JSONObject {
+        val o = JSONObject()
+        o.put("id", c.id); o.put("name", c.name); o.put("avatar", c.avatar)
+        o.put("age", c.age); o.put("lang", c.lang.code)
+        o.put("stars", JSONObject(c.stars as Map<*, *>))
+        o.put("daily", JSONObject(c.daily as Map<*, *>))
+        val d = JSONObject()
+        c.doneOn.forEach { (k, v) -> d.put(k, JSONArray(v.toList())) }
+        o.put("doneOn", d)
+        return o
+    }
+
+    private fun intMap(o: JSONObject?): MutableMap<String, Int> {
+        val m = mutableMapOf<String, Int>()
+        o ?: return m
+        o.keys().forEach { k -> m[k] = o.optInt(k) }
+        return m
+    }
+
+    private fun fromJson(o: JSONObject): Child {
+        val done = mutableMapOf<String, MutableSet<String>>()
+        o.optJSONObject("doneOn")?.let { d ->
+            d.keys().forEach { k ->
+                val a = d.getJSONArray(k)
+                done[k] = MutableList(a.length()) { a.getString(it) }.toMutableSet()
+            }
+        }
+        return Child(
+            id = o.getString("id"),
+            name = o.optString("name"),
+            avatar = o.optString("avatar", "🦁"),
+            age = o.optInt("age", 4),
+            lang = Lang.from(o.optString("lang")),
+            stars = intMap(o.optJSONObject("stars")),
+            daily = intMap(o.optJSONObject("daily")),
+            doneOn = done,
+        )
+    }
+}
+
+// ---------------------------------------------------------------- Voice
+
+class Speaker(ctx: Context) : TextToSpeech.OnInitListener {
+    private val tts = TextToSpeech(ctx.applicationContext, this)
+    private var ready = false
+    var missing by mutableStateOf<Lang?>(null)
+
+    override fun onInit(status: Int) {
+        ready = status == TextToSpeech.SUCCESS
+    }
+
+    fun say(text: String, lang: Lang) {
+        if (!ready) return
+        val r = tts.setLanguage(lang.locale)
+        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+            if (lang != Lang.EN) missing = lang
+            return
+        }
+        tts.setSpeechRate(0.85f)
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "pw")
+    }
+
+    fun shutdown() {
+        tts.shutdown()
+    }
+}
+
+// ---------------------------------------------------------------- App state & navigation
+
+sealed class Screen {
+    data object Profiles : Screen()
+    data class EditChild(val child: Child?) : Screen()
+    data object Home : Screen()
+    data class Play(val act: Act) : Screen()
+    data object Print : Screen()
+    data object Parent : Screen()
+}
+
+class AppState(private val ctx: Context, val speaker: Speaker) {
+    val children = mutableStateListOf<Child>().apply { addAll(Store.load(ctx)) }
+    var current by mutableStateOf<Child?>(null)
+    var screen by mutableStateOf<Screen>(Screen.Profiles)
+    var tick by mutableIntStateOf(0)
+
+    val lang: Lang get() = current?.lang ?: Lang.EN
+    fun t(l: L): String = l.get(lang)
+    fun say(l: L) = speaker.say(l.get(lang), lang)
+    fun sayText(text: String) = speaker.say(text, lang)
+
+    fun save() {
+        Store.save(ctx, children)
+        tick++
+    }
+
+    fun back() {
+        screen = when (screen) {
+            is Screen.Play, Screen.Print, Screen.Parent -> Screen.Home
+            else -> Screen.Profiles
+        }
+    }
+
+    fun award(act: Act, n: Int = 1) {
+        val c = current ?: return
+        c.stars[act.key] = (c.stars[act.key] ?: 0) + n
+        val d = dayKey()
+        c.daily[d] = (c.daily[d] ?: 0) + n
+        c.doneOn.getOrPut(d) { mutableSetOf() }.add(act.key)
+        val keep = (0 downTo -30).map { dayKey(it) }.toSet()
+        c.doneOn.keys.retainAll(keep)
+        save()
+    }
+
+    fun planFor(c: Child): List<Act> {
+        val rnd = kotlin.random.Random((c.id + dayKey()).hashCode())
+        val pool = Act.entries.shuffled(rnd)
+        return pool.take(4)
+    }
+}

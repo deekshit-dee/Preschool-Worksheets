@@ -1,0 +1,347 @@
+package com.deekshit.preschool
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.graphics.pdf.PdfRenderer
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.print.PageRange
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
+import android.print.PrintManager
+import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+
+enum class SheetKind { LETTERS, NUMBERS, COUNTING, SHAPES, COLOURING }
+
+@Composable
+fun PrintScreen(s: AppState) {
+    val ctx = LocalContext.current
+    val c = s.current ?: return
+    var kind by remember { mutableStateOf(SheetKind.LETTERS) }
+    val sets = letterSets(c.lang)
+    var setIdx by remember { mutableIntStateOf(0) }
+    var file by remember { mutableStateOf<File?>(null) }
+    var preview by remember { mutableStateOf<ImageBitmap?>(null) }
+
+    fun kindLabel(k: SheetKind): String = when (k) {
+        SheetKind.LETTERS -> s.t(S.letterSet)
+        SheetKind.NUMBERS -> s.t(S.numbersSheet)
+        SheetKind.COUNTING -> s.t(S.countingSheet)
+        SheetKind.SHAPES -> s.t(S.shapesSheet)
+        SheetKind.COLOURING -> s.t(S.colouringSheet)
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        TopBar(s, "🖨️ " + s.t(S.printables))
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
+            Text(s.t(S.sheetType), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                SheetKind.entries.forEach { k ->
+                    Chip(kindLabel(k), kind == k) { kind = k; file = null; preview = null }
+                }
+            }
+            if (kind == SheetKind.LETTERS) {
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    sets.forEachIndexed { i, g ->
+                        Chip(g.label, setIdx == i) { setIdx = i; file = null; preview = null }
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            BigButton("📄 " + s.t(S.makePdf), color = Color(0xFF00897B), modifier = Modifier.fillMaxWidth()) {
+                try {
+                    val glyphs = sets[setIdx.coerceIn(0, sets.size - 1)].items
+                    val f = Pdf.make(ctx, kind, glyphs, c)
+                    file = f
+                    preview = Pdf.preview(f)
+                } catch (e: Exception) {
+                    Toast.makeText(ctx, "Error: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+            val f = file
+            if (f != null) {
+                Spacer(Modifier.height(10.dp))
+                Text("✅ " + s.t(S.ready), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Good)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BigButton("🖨️ " + s.t(S.print), modifier = Modifier.weight(1f)) { Pdf.print(ctx, f) }
+                    BigButton("📤 " + s.t(S.share), color = Color(0xFFFF8F00), modifier = Modifier.weight(1f)) {
+                        Pdf.share(ctx, f)
+                    }
+                }
+                preview?.let {
+                    Spacer(Modifier.height(10.dp))
+                    Image(
+                        it, contentDescription = null,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color.White)
+                            .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp))
+                    )
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+}
+
+object Pdf {
+    private const val W = 595
+    private const val H = 842
+    private const val M = 36f
+    private const val TOP = 140f
+    private const val BOTTOM = 806f
+
+    private fun text(size: Float, bold: Boolean = false, color: Int = 0xFF222222.toInt()) =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = size; this.color = color
+            typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        }
+
+    private fun header(cv: Canvas, title: String, instr: String, child: Child) {
+        val l = child.lang
+        val t = text(22f, true, 0xFF3F3FB0.toInt())
+        cv.drawText(title, (W - t.measureText(title)) / 2f, 62f, t)
+        val n = text(13f)
+        cv.drawText(S.nameLabel.get(l) + ": " + child.name, M, 94f, n)
+        val d = S.dateLabel.get(l) + ": ____________"
+        cv.drawText(d, W - M - n.measureText(d), 94f, n)
+        val line = Paint().apply { color = 0xFFBBBBBB.toInt(); strokeWidth = 1f }
+        cv.drawLine(M, 104f, W - M, 104f, line)
+        cv.drawText(instr, M, 126f, text(14f, true))
+        val f = text(9f, color = 0xFF999999.toInt())
+        cv.drawText("Preschool Worksheets", M, H - 18f, f)
+    }
+
+    private fun drawGlyph(cv: Canvas, g: String, x: Float, y: Float, w: Float, h: Float, dotted: Boolean) {
+        val (p, gx, gy) = glyphLayout(g, w, h, 0.72f)
+        if (dotted) {
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1.4f
+            p.pathEffect = DashPathEffect(floatArrayOf(2.5f, 2.5f), 0f)
+            p.color = 0xFF808080.toInt()
+        } else {
+            p.color = 0xFF2B2B3C.toInt()
+        }
+        cv.save(); cv.translate(x, y); cv.drawText(g, gx, gy, p); cv.restore()
+    }
+
+    private fun traceRows(doc: PdfDocument, glyphs: List<String>, perPage: Int, title: String, instr: String, child: Child, startPage: Int): Int {
+        var pageNo = startPage
+        glyphs.chunked(perPage).take(6).forEach { chunk ->
+            val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, pageNo++).create())
+            val cv = page.canvas
+            header(cv, title, instr, child)
+            val rowH = (BOTTOM - TOP) / perPage
+            val cellW = (W - 2 * M) / 6f
+            val guide = Paint().apply { color = 0xFFCFD8F0.toInt(); strokeWidth = 1f }
+            val mid = Paint().apply {
+                color = 0xFFE6B0B0.toInt(); strokeWidth = 1f
+                pathEffect = DashPathEffect(floatArrayOf(4f, 4f), 0f)
+            }
+            chunk.forEachIndexed { r, g ->
+                val top = TOP + r * rowH
+                cv.drawLine(M, top + 6f, W - M, top + 6f, guide)
+                cv.drawLine(M, top + rowH / 2f, W - M, top + rowH / 2f, mid)
+                cv.drawLine(M, top + rowH - 6f, W - M, top + rowH - 6f, guide)
+                for (i in 0 until 6) {
+                    drawGlyph(cv, g, M + i * cellW, top + 6f, cellW, rowH - 12f, dotted = i > 0)
+                }
+            }
+            doc.finishPage(page)
+        }
+        return pageNo
+    }
+
+    fun make(ctx: Context, kind: SheetKind, letters: List<String>, child: Child): File {
+        val l = child.lang
+        val doc = PdfDocument()
+        when (kind) {
+            SheetKind.LETTERS -> traceRows(doc, letters, 8, S.traceLetters.get(l), S.pdfTraceInstr.get(l), child, 1)
+            SheetKind.NUMBERS -> traceRows(doc, NUMBERS, 11, S.traceNumbers.get(l), S.pdfNumberInstr.get(l), child, 1)
+            SheetKind.COUNTING -> countingPages(doc, child)
+            SheetKind.SHAPES -> shapesPage(doc, child)
+            SheetKind.COLOURING -> colouringPages(doc, child)
+        }
+        val dir = File(ctx.cacheDir, "pdfs").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val f = File(dir, "Worksheet_${child.name.filter { it.isLetterOrDigit() }}_${kind.name.lowercase()}_${dayKey()}.pdf")
+        FileOutputStream(f).use { doc.writeTo(it) }
+        doc.close()
+        return f
+    }
+
+    private fun outline(w: Float = 2.5f) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = w; color = 0xFF2B2B3C.toInt()
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    private fun countingPages(doc: PdfDocument, child: Child) {
+        val l = child.lang
+        val maxN = if (child.age <= 3) 5 else 10
+        val kinds = listOf(ShapeKind.CIRCLE, ShapeKind.STAR, ShapeKind.HEART, ShapeKind.TRIANGLE, ShapeKind.SQUARE)
+        for (pg in 1..2) {
+            val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, pg).create())
+            val cv = page.canvas
+            header(cv, S.counting.get(l), S.pdfCountInstr.get(l), child)
+            val rows = 6
+            val rowH = (BOTTOM - TOP) / rows
+            val sep = Paint().apply { color = 0xFFDDDDDD.toInt(); strokeWidth = 1f }
+            val nums = (1..maxN).shuffled() + (1..maxN).shuffled()
+            for (r in 0 until rows) {
+                val top = TOP + r * rowH
+                val n = nums[r]
+                val kind = kinds[(r + pg) % kinds.size]
+                val sz = 40f
+                for (i in 0 until n) {
+                    val col = i % 8
+                    val line = i / 8
+                    val x = M + 6f + col * (sz + 8f)
+                    val y = top + 8f + line * (sz + 6f)
+                    val p = shapePath(kind, Size(sz, sz)).asAndroidPath()
+                    cv.save(); cv.translate(x, y); cv.drawPath(p, outline(2f)); cv.restore()
+                }
+                val box = 64f
+                cv.drawRoundRect(W - M - box, top + (rowH - box) / 2f, W - M, top + (rowH + box) / 2f, 8f, 8f, outline(2f))
+                if (r < rows - 1) cv.drawLine(M, top + rowH, W - M, top + rowH, sep)
+            }
+            doc.finishPage(page)
+        }
+    }
+
+    private fun shapesPage(doc: PdfDocument, child: Child) {
+        val l = child.lang
+        val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, 1).create())
+        val cv = page.canvas
+        header(cv, S.shapes.get(l), S.pdfShapeInstr.get(l), child)
+        val kinds = ShapeKind.entries
+        val cellW = (W - 2 * M) / 2f
+        val cellH = (BOTTOM - TOP) / 3f
+        val label = text(16f, true)
+        kinds.forEachIndexed { i, k ->
+            val cx = M + (i % 2) * cellW
+            val cy = TOP + (i / 2) * cellH
+            val sz = minOf(cellW, cellH) - 50f
+            val p = shapePath(k, Size(sz, sz)).asAndroidPath()
+            cv.save(); cv.translate(cx + (cellW - sz) / 2f, cy + 8f); cv.drawPath(p, outline(3f)); cv.restore()
+            val name = k.label.get(l) + if (l != Lang.EN) " (${k.label.en})" else ""
+            cv.drawText(name, cx + (cellW - label.measureText(name)) / 2f, cy + sz + 30f, label)
+        }
+        doc.finishPage(page)
+    }
+
+    private fun colouringPages(doc: PdfDocument, child: Child) {
+        val l = child.lang
+        PICTURES.forEachIndexed { i, pic ->
+            val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, i + 1).create())
+            val cv = page.canvas
+            header(cv, pic.name.get(l), S.pdfColouringInstr.get(l), child)
+            val side = W - 2 * M - 20f
+            cv.save(); cv.translate((W - side) / 2f, TOP + 20f)
+            pic.parts.forEach { part -> cv.drawPath(partPath(part, side).asAndroidPath(), outline(3f)) }
+            cv.restore()
+            doc.finishPage(page)
+        }
+    }
+
+    fun preview(f: File): ImageBitmap? = try {
+        ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            PdfRenderer(fd).use { r ->
+                r.openPage(0).use { pg ->
+                    val bmp = Bitmap.createBitmap(pg.width * 2, pg.height * 2, Bitmap.Config.ARGB_8888)
+                    bmp.eraseColor(android.graphics.Color.WHITE)
+                    pg.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    bmp.asImageBitmap()
+                }
+            }
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    fun share(ctx: Context, f: File) {
+        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+        val i = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        ctx.startActivity(Intent.createChooser(i, f.name))
+    }
+
+    fun print(ctx: Context, f: File) {
+        val pm = ctx.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
+        pm.print(f.nameWithoutExtension, FilePrintAdapter(f), null)
+    }
+}
+
+class FilePrintAdapter(private val file: File) : PrintDocumentAdapter() {
+    override fun onLayout(
+        oldAttributes: PrintAttributes?, newAttributes: PrintAttributes?,
+        cancellationSignal: CancellationSignal?, callback: LayoutResultCallback?, extras: Bundle?
+    ) {
+        if (cancellationSignal?.isCanceled == true) {
+            callback?.onLayoutCancelled(); return
+        }
+        val info = PrintDocumentInfo.Builder(file.name)
+            .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build()
+        callback?.onLayoutFinished(info, true)
+    }
+
+    override fun onWrite(
+        pages: Array<out PageRange>?, destination: ParcelFileDescriptor?,
+        cancellationSignal: CancellationSignal?, callback: WriteResultCallback?
+    ) {
+        try {
+            FileInputStream(file).use { input ->
+                FileOutputStream(destination!!.fileDescriptor).use { out -> input.copyTo(out) }
+            }
+            callback?.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+        } catch (e: Exception) {
+            callback?.onWriteFailed(e.message)
+        }
+    }
+}

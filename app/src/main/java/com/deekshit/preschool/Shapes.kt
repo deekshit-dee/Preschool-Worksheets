@@ -1,0 +1,166 @@
+package com.deekshit.preschool
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+enum class ShapeKind(val label: L) {
+    CIRCLE(L("circle", "వృత్తం", "गोला")),
+    SQUARE(L("square", "చతురస్రం", "वर्ग")),
+    TRIANGLE(L("triangle", "త్రిభుజం", "त्रिभुज")),
+    RECTANGLE(L("rectangle", "దీర్ఘచతురస్రం", "आयत")),
+    STAR(L("star", "నక్షత్రం", "तारा")),
+    HEART(L("heart", "హృదయం", "दिल")),
+}
+
+/** Shape outline fitted inside a box of [size] with a small margin. */
+fun shapePath(kind: ShapeKind, size: Size): Path {
+    val w = size.width
+    val h = size.height
+    val cx = w / 2f
+    val cy = h / 2f
+    val m = min(w, h)
+    val p = Path()
+    when (kind) {
+        ShapeKind.CIRCLE -> p.addOval(Rect(Offset(cx, cy), m * 0.42f))
+        ShapeKind.SQUARE -> p.addRect(Rect(cx - m * 0.38f, cy - m * 0.38f, cx + m * 0.38f, cy + m * 0.38f))
+        ShapeKind.RECTANGLE -> p.addRect(Rect(cx - m * 0.45f, cy - m * 0.26f, cx + m * 0.45f, cy + m * 0.26f))
+        ShapeKind.TRIANGLE -> {
+            p.moveTo(cx, cy - m * 0.42f)
+            p.lineTo(cx + m * 0.45f, cy + m * 0.38f)
+            p.lineTo(cx - m * 0.45f, cy + m * 0.38f)
+            p.close()
+        }
+        ShapeKind.STAR -> {
+            val outer = m * 0.46f
+            val inner = outer * 0.42f
+            for (i in 0 until 10) {
+                val r = if (i % 2 == 0) outer else inner
+                val a = Math.toRadians(-90.0 + i * 36.0)
+                val x = cx + (r * cos(a)).toFloat()
+                val y = cy + 0.04f * m + (r * sin(a)).toFloat()
+                if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
+            }
+            p.close()
+        }
+        ShapeKind.HEART -> {
+            val l = cx - m / 2f
+            val t = cy - m / 2f
+            p.moveTo(l + m * 0.5f, t + m * 0.88f)
+            p.cubicTo(l + m * 0.02f, t + m * 0.55f, l + m * 0.05f, t + m * 0.12f, l + m * 0.5f, t + m * 0.3f)
+            p.cubicTo(l + m * 0.95f, t + m * 0.12f, l + m * 0.98f, t + m * 0.55f, l + m * 0.5f, t + m * 0.88f)
+            p.close()
+        }
+    }
+    return p
+}
+
+class ColourItem(val label: L, val color: Color)
+
+val COLOURS = listOf(
+    ColourItem(L("red", "ఎరుపు", "लाल"), Color(0xFFE53935)),
+    ColourItem(L("blue", "నీలం", "नीला"), Color(0xFF1E63E9)),
+    ColourItem(L("green", "ఆకుపచ్చ", "हरा"), Color(0xFF2E9E44)),
+    ColourItem(L("yellow", "పసుపు", "पीला"), Color(0xFFFFD600)),
+    ColourItem(L("orange", "నారింజ", "नारंगी"), Color(0xFFFF8F00)),
+    ColourItem(L("purple", "ఊదా", "बैंगनी"), Color(0xFF8E24AA)),
+    ColourItem(L("pink", "గులాబీ", "गुलाबी"), Color(0xFFFF6FB0)),
+    ColourItem(L("brown", "గోధుమ", "भूरा"), Color(0xFF795548)),
+    ColourItem(L("black", "నలుపు", "काला"), Color(0xFF212121)),
+    ColourItem(L("white", "తెలుపు", "सफ़ेद"), Color(0xFFFFFFFF)),
+)
+
+val EMOJIS = listOf(
+    "🍎", "🍌", "🐟", "⭐", "🌸", "🚗", "🎈", "🐶", "🐱", "🦋", "🍊", "🐥",
+    "⚽", "🍓", "🐘", "🦁", "🐰", "🍇", "🌻", "🐢", "🚌", "🥭", "🦜", "🐄",
+)
+
+// ---------------------------------------------------------------- Colouring pictures
+// Each part is a closed shape in 0..1 coordinates of a square canvas. Later parts sit on top.
+
+sealed class Part {
+    class R(val l: Float, val t: Float, val r: Float, val b: Float) : Part()
+    class O(val l: Float, val t: Float, val r: Float, val b: Float) : Part()
+    class C(val x: Float, val y: Float, val rad: Float) : Part()
+    class P(vararg val pts: Float) : Part()
+}
+
+fun partPath(part: Part, s: Float): Path {
+    val p = Path()
+    when (part) {
+        is Part.R -> p.addRect(Rect(part.l * s, part.t * s, part.r * s, part.b * s))
+        is Part.O -> p.addOval(Rect(part.l * s, part.t * s, part.r * s, part.b * s))
+        is Part.C -> p.addOval(Rect(Offset(part.x * s, part.y * s), part.rad * s))
+        is Part.P -> {
+            val a = part.pts
+            p.moveTo(a[0] * s, a[1] * s)
+            var i = 2
+            while (i + 1 < a.size) {
+                p.lineTo(a[i] * s, a[i + 1] * s); i += 2
+            }
+            p.close()
+        }
+    }
+    return p
+}
+
+class Picture(val name: L, val parts: List<Part>)
+
+private fun petals(): List<Part> {
+    val out = mutableListOf<Part>()
+    for (i in 0 until 6) {
+        val a = Math.toRadians(i * 60.0)
+        out.add(Part.C(0.5f + 0.12f * cos(a).toFloat(), 0.33f + 0.12f * sin(a).toFloat(), 0.085f))
+    }
+    return out
+}
+
+val PICTURES = listOf(
+    Picture(
+        L("House", "ఇల్లు", "घर"), listOf(
+            Part.R(0f, 0f, 1f, 0.72f),
+            Part.R(0f, 0.72f, 1f, 1f),
+            Part.C(0.85f, 0.15f, 0.08f),
+            Part.R(0.24f, 0.44f, 0.76f, 0.84f),
+            Part.P(0.16f, 0.46f, 0.5f, 0.16f, 0.84f, 0.46f),
+            Part.R(0.44f, 0.62f, 0.56f, 0.84f),
+            Part.R(0.29f, 0.52f, 0.4f, 0.62f),
+            Part.R(0.6f, 0.52f, 0.71f, 0.62f),
+        )
+    ),
+    Picture(
+        L("Fish", "చేప", "मछली"), listOf(
+            Part.R(0f, 0f, 1f, 1f),
+            Part.P(0.66f, 0.5f, 0.92f, 0.3f, 0.92f, 0.7f),
+            Part.P(0.38f, 0.36f, 0.5f, 0.2f, 0.58f, 0.37f),
+            Part.O(0.16f, 0.32f, 0.72f, 0.68f),
+            Part.C(0.3f, 0.46f, 0.035f),
+            Part.C(0.14f, 0.2f, 0.035f),
+            Part.C(0.08f, 0.1f, 0.025f),
+            Part.O(0.3f, 0.78f, 0.7f, 0.95f),
+        )
+    ),
+    Picture(
+        L("Flower", "పువ్వు", "फूल"),
+        listOf<Part>(Part.R(0f, 0f, 1f, 0.8f), Part.R(0f, 0.8f, 1f, 1f), Part.R(0.48f, 0.4f, 0.52f, 0.86f)) +
+            listOf<Part>(Part.O(0.28f, 0.6f, 0.48f, 0.7f), Part.O(0.52f, 0.54f, 0.72f, 0.64f)) +
+            petals() + listOf<Part>(Part.C(0.5f, 0.33f, 0.075f), Part.C(0.15f, 0.15f, 0.07f))
+    ),
+    Picture(
+        L("Car", "కారు", "कार"), listOf(
+            Part.R(0f, 0f, 1f, 0.75f),
+            Part.R(0f, 0.75f, 1f, 1f),
+            Part.P(0.3f, 0.52f, 0.38f, 0.34f, 0.66f, 0.34f, 0.74f, 0.52f),
+            Part.R(0.12f, 0.5f, 0.88f, 0.72f),
+            Part.R(0.41f, 0.38f, 0.63f, 0.5f),
+            Part.C(0.3f, 0.73f, 0.08f),
+            Part.C(0.7f, 0.73f, 0.08f),
+            Part.C(0.86f, 0.58f, 0.025f),
+        )
+    ),
+)
