@@ -18,7 +18,18 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Build
-        run: gradle :app:assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --no-daemon 2>&1 | tee build.log
+      - name: Report errors
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          lines = [l.rstrip() for l in open("build.log", encoding="utf-8", errors="replace") if l.startswith("e: ") or "What went wrong" in l]
+          lines = [l.replace("file:///home/runner/work/Preschool-Worksheets/Preschool-Worksheets/app/src/main/java/com/deekshit/preschool/", "") for l in lines][:80]
+          for i in range(0, len(lines), 8):
+              print("::error::" + "%0A".join(lines[i:i+8]))
+          PY
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk Little-Sparks.apk
       - uses: actions/upload-artifact@v4

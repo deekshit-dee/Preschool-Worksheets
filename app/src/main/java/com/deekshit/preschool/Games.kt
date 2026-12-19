@@ -274,7 +274,17 @@ fun RoundIcon(text: String, onClick: () -> Unit) {
 
 // ---------------------------------------------------------------- Choice games
 
-class Round<T>(val prompt: String, val options: List<T>, val answer: T, val praise: String)
+class Round<T>(
+    val prompt: String,
+    val options: List<T>,
+    val answer: T,
+    val praise: String,
+    /** What the voice says at the start; null = the prompt, "" = say nothing (the header speaks). */
+    val speak: String? = null,
+) {
+    /** True once the child has picked the right answer. */
+    val solved = androidx.compose.runtime.mutableStateOf(false)
+}
 
 @Composable
 fun <T> ChoiceGame(
@@ -285,22 +295,25 @@ fun <T> ChoiceGame(
     header: @Composable (Round<T>) -> Unit,
     option: @Composable (T) -> Unit,
     extra: @Composable () -> Unit = {},
+    game: String? = null,
+    title: String? = null,
+    tileHeight: Float = 1f,
 ) {
     var n by remember { mutableIntStateOf(0) }
     val r = remember(n) { makeRound() }
     var wrong by remember(n) { mutableStateOf(setOf<Int>()) }
     var won by remember(n) { mutableStateOf(false) }
 
-    LaunchedEffect(n) { s.sayText(r.prompt) }
+    LaunchedEffect(n) { val sp = r.speak ?: r.prompt; if (sp.isNotEmpty()) s.sayText(sp) }
     LaunchedEffect(won) { if (won) { delay(1500); n++ } }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            TopBar(s, act.emoji + " " + s.t(act.title))
+            TopBar(s, title ?: (act.emoji + " " + s.t(act.title)))
             extra()
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(r.prompt, Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Ink)
-                RoundIcon("🔊") { s.sayText(r.prompt) }
+                RoundIcon("🔊") { s.sayText(r.speak?.takeIf { it.isNotEmpty() } ?: r.prompt) }
             }
             header(r)
             Spacer(Modifier.height(8.dp))
@@ -313,15 +326,16 @@ fun <T> ChoiceGame(
                             else -> Color(0xFFDADAEA)
                         }
                         Box(
-                            Modifier.weight(1f).aspectRatio(1f).padding(6.dp).clip(RoundedCornerShape(22.dp))
+                            Modifier.weight(1f).aspectRatio(1f / tileHeight).padding(6.dp).clip(RoundedCornerShape(22.dp))
                                 .background(if (i in wrong) Color(0xFFFFEBEE) else Color.White)
                                 .border(4.dp, border, RoundedCornerShape(22.dp))
                                 .clickable {
                                     if (won) return@clickable
                                     if (opt == r.answer) {
-                                        won = true; s.award(act); s.sayText(r.praise)
+                                        won = true; r.solved.value = true
+                                        Sound.happy(); s.award(act, 1, game); s.sayText(r.praise)
                                     } else {
-                                        wrong = wrong + i; s.say(S.tryAgain)
+                                        wrong = wrong + i; Sound.soft(); s.say(S.tryAgain)
                                     }
                                 },
                             contentAlignment = Alignment.Center

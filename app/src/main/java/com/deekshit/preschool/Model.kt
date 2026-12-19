@@ -85,7 +85,7 @@ object S {
     val colouringPrompt = L("Pick a colour, then tap to fill", "రంగు ఎంచుకుని, నొక్కి నింపు", "रंग चुनो, फिर दबाकर भरो")
     val done = L("Done", "పూర్తి", "हो गया")
     val great = L("Well done!", "చాలా బాగుంది!", "बहुत बढ़िया!")
-    val tryAgain = L("Try again", "మళ్ళీ ప్రయత్నించు", "फिर से कोशिश करो")
+    val tryAgain = L("Almost! Try again.", "దాదాపు! మళ్ళీ ప్రయత్నించు.", "लगभग! फिर से कोशिश करो।")
     val traceMore = L("Trace a little more", "ఇంకా కొంచెం దిద్దు", "थोड़ा और लिखो")
     val stayOnLine = L("Stay on the letter", "అక్షరం మీదే దిద్దు", "अक्षर के ऊपर ही लिखो")
 
@@ -175,6 +175,50 @@ object S {
     val pdfOddInstr = L("Circle the one that is different.", "వేరుగా ఉన్నదానికి సున్నా చుట్టు.", "जो अलग है उस पर गोला बनाओ।")
     val pdfPatternInstr = L("Draw what comes next in the box.", "తర్వాత వచ్చేది పెట్టెలో గీయి.", "आगे आने वाला डिब्बे में बनाओ।")
     val pdfMissingInstr = L("Write the missing numbers.", "తప్పిపోయిన సంఖ్యలు రాయి.", "छूटी संख्याएँ लिखो।")
+    val brainGames = L("Brain games", "మెదడు ఆటలు", "दिमागी खेल")
+    val memoryGames = L("Memory games", "జ్ఞాపక ఆటలు", "याददाश्त के खेल")
+    val logicGames = L("Logic & patterns", "తర్కం & నమూనాలు", "तर्क और पैटर्न")
+    val spatialGames = L("Puzzles & mazes", "పజిల్స్ & చిక్కుదారులు", "पहेली और भूलभुलैया")
+    val mathsGames = L("Words & numbers", "అక్షరాలు & అంకెలు", "अक्षर और अंक")
+    val allGames = L("All brain games", "అన్ని మెదడు ఆటలు", "सभी दिमागी खेल")
+    val playAgain = L("Play again", "మళ్ళీ ఆడు", "फिर से खेलो")
+    val hearAgain = L("Hear again", "మళ్ళీ విను", "फिर से सुनो")
+    val starsEarned = L("Stars earned", "గెలిచిన నక్షత్రాలు", "मिले सितारे")
+    val memoryDone = L("All pairs found!", "అన్ని జతలు దొరికాయి!", "सारे जोड़े मिल गए!")
+    val setAnimals = L("Animals", "జంతువులు", "जानवर")
+    val setFruits = L("Fruits", "పండ్లు", "फल")
+    val setVehicles = L("Vehicles", "వాహనాలు", "वाहन")
+    val watchRemember = L("Look carefully and remember!", "జాగ్రత్తగా చూసి గుర్తుపెట్టుకో!", "ध्यान से देखो और याद रखो!")
+    val whatWentAway = L("What went away?", "ఏది వెళ్ళిపోయింది?", "क्या गायब हो गया?")
+    val copyWatch = L("Watch and listen…", "చూడు, విను…", "देखो और सुनो…")
+    val copyYourTurn = L("Your turn! Tap the same colours.", "నీ వంతు! అవే రంగులు నొక్కు.", "तुम्हारी बारी! वही रंग दबाओ।")
+    val copyAgain = L("Let's watch again.", "మళ్ళీ చూద్దాం.", "चलो फिर से देखें।")
+    val level = L("Level", "స్థాయి", "स्तर")
+    val whyNot = L("The %s is not a %s.", "%s %s కాదు.", "%s %s नहीं है।")
+    val whyColour = L("That one is not %s.", "అది %s కాదు.", "वह %s नहीं है।")
+    val whyShape = L("That one is not a %s.", "అది %s కాదు.", "वह %s नहीं है।")
+    val sortRule = L("Drag each picture into the right basket: %s or %s.", "ప్రతి బొమ్మను సరైన బుట్టలోకి లాగు: %s లేదా %s.", "हर तस्वीर को सही टोकरी में खींचो: %s या %s।")
+    val sortDone = L("All sorted!", "అన్నీ వేరు చేశావు!", "सब छँट गए!")
+    val otherBasket = L("Oops! Try the other basket.", "అయ్యో! మరో బుట్ట ప్రయత్నించు.", "अरे! दूसरी टोकरी में डालो।")
+    val big = L("Big", "పెద్దవి", "बड़े")
+    val small = L("Small", "చిన్నవి", "छोटे")
+    val vegetables = L("Vegetables", "కూరగాయలు", "सब्ज़ियाँ")
+    val dayL = L("Day", "పగలు", "दिन")
+    val nightL = L("Night", "రాత్రి", "रात")
+    val landL = L("Land", "నేల", "ज़मीन")
+    val waterL = L("Water", "నీరు", "पानी")
+    val jigsawDrag = L("Drag each piece to its place in the picture", "ప్రతి ముక్కను బొమ్మలో దాని స్థానానికి లాగు", "हर टुकड़े को चित्र में सही जगह पर खींचो")
+    val mazePrompt = L("Help the %s reach its food. Draw the path with your finger.", "%sని దాని ఆహారం దగ్గరకు చేర్చు. వేలితో దారి గీయి.", "%s को उसके खाने तक पहुँचाओ। उँगली से रास्ता बनाओ।")
+    val stayOnPath = L("Oops! Stay on the path.", "అయ్యో! దారి మీదే ఉండు.", "अरे! रास्ते पर ही रहो।")
+    val startAtDot = L("Start from the glowing spot.", "మెరిసే చోటు నుండి మొదలుపెట్టు.", "चमकती जगह से शुरू करो।")
+    val spotPrompt = L("Find %d differences. Tap them!", "%d తేడాలు కనుగొను. వాటిని నొక్కు!", "%d अंतर ढूँढो। उन्हें दबाओ!")
+    val firstSoundQ = L("%s. What does it start with?", "%s. ఇది ఏ అక్షరంతో మొదలవుతుంది?", "%s। यह किस अक्षर से शुरू होता है?")
+    val startsWith = L("%s starts with %s.", "%s, %s తో మొదలవుతుంది.", "%s, %s से शुरू होता है।")
+    val firstSoundShort = L("What does it start with?", "ఇది ఏ అక్షరంతో మొదలవుతుంది?", "यह किस अक्षर से शुरू होता है?")
+    val countAll = L("How many in all?", "మొత్తం ఎన్ని?", "कुल कितने?")
+    val flyAway = L("%d birds fly away. How many are left?", "%d పక్షులు ఎగిరిపోయాయి. ఎన్ని మిగిలాయి?", "%d चिड़ियाँ उड़ गईं। कितनी बचीं?")
+    val agesFivePlus = L("For ages 5 and up", "5 ఏళ్ళు, ఆ పైబడిన వారికి", "5 साल और बड़े बच्चों के लिए")
+    val listenWrong = L("Listen again and try.", "మళ్ళీ విని ప్రయత్నించు.", "फिर से सुनो और कोशिश करो।")
     val colourAgain = L("Colour again", "మళ్ళీ రంగు వేయి", "फिर से रंग भरो")
     val clearAll = L("Start again", "మళ్ళీ మొదలుపెట్టు", "फिर से शुरू")
 
@@ -195,7 +239,14 @@ enum class Act(val key: String, val emoji: String, val color: Long) {
     SHAPES("shapes", "🔺", 0xFFE6D6FF),
     COLOURS("colours", "🎨", 0xFFFFF1A8),
     COLOURING("colouring", "🖍️", 0xFFC8F1EE),
-    PUZZLES("puzzles", "🧠", 0xFFFFD1E8);
+    PUZZLES("puzzles", "🧠", 0xFFFFD1E8),
+    MEMORY("memory", "🃏", 0xFFFFE0B2),
+    LOGIC("logic", "💡", 0xFFE1F5FE),
+    SPATIAL("spatial", "🗺️", 0xFFE8F5E9),
+    MATHS("words_numbers", "🔤", 0xFFF3E5F5);
+
+    /** Groups of brain games (opened from the Brain games tile). */
+    val isGameGroup: Boolean get() = this == MEMORY || this == LOGIC || this == SPATIAL || this == MATHS
 
     val title: L
         get() = when (this) {
@@ -206,7 +257,11 @@ enum class Act(val key: String, val emoji: String, val color: Long) {
             SHAPES -> S.shapes
             COLOURS -> S.colours
             COLOURING -> S.colouring
-            PUZZLES -> S.puzzles
+            PUZZLES -> S.brainGames
+            MEMORY -> S.memoryGames
+            LOGIC -> S.logicGames
+            SPATIAL -> S.spatialGames
+            MATHS -> S.mathsGames
         }
 
     val tip: L
@@ -251,6 +306,26 @@ enum class Act(val key: String, val emoji: String, val color: Long) {
                 "పజిల్స్ జ్ఞాపకశక్తి, శ్రద్ధ, ఆలోచనా శక్తిని పెంచుతాయి. ముందు పిల్లలనే ప్రయత్నించనివ్వండి; ఇరుక్కుపోయినప్పుడే చిన్న సూచన ఇవ్వండి.",
                 "पहेलियाँ याददाश्त, ध्यान और सोचने की क्षमता बढ़ाती हैं। पहले बच्चे को खुद कोशिश करने दें; अटकने पर ही छोटा संकेत दें।"
             )
+            MEMORY -> L(
+                "Memory games train working memory. After a game, ask your child to name the pictures they remember.",
+                "జ్ఞాపక ఆటలు జ్ఞాపకశక్తిని పెంచుతాయి. ఆట తర్వాత గుర్తున్న బొమ్మల పేర్లు చెప్పమనండి.",
+                "याददाश्त के खेल याद रखने की क्षमता बढ़ाते हैं। खेल के बाद बच्चे से याद रही तस्वीरों के नाम पूछें।"
+            )
+            LOGIC -> L(
+                "Ask \"Why?\" after each answer. Explaining their thinking helps children reason.",
+                "ప్రతి జవాబు తర్వాత \"ఎందుకు?\" అని అడగండి. తమ ఆలోచనను వివరించడం తర్కాన్ని పెంచుతుంది.",
+                "हर जवाब के बाद पूछें \"क्यों?\" अपनी सोच समझाने से तर्क करने की क्षमता बढ़ती है।"
+            )
+            SPATIAL -> L(
+                "Puzzles and mazes build hand-eye coordination. Let your child try on their own before you help.",
+                "పజిల్స్, చిక్కుదారులు చేతి-కంటి సమన్వయాన్ని పెంచుతాయి. మీరు సాయం చేసే ముందు పిల్లలనే ప్రయత్నించనివ్వండి.",
+                "पहेली और भूलभुलैया से हाथ-आँख का तालमेल बढ़ता है। मदद करने से पहले बच्चे को खुद कोशिश करने दें।"
+            )
+            MATHS -> L(
+                "Play sound and number games at home too: \"What starts with ma?\", \"Two apples and one more?\"",
+                "ఇంట్లో కూడా ఆడండి: \"మ తో మొదలయ్యేది ఏది?\", \"రెండు ఆపిల్స్‌కు ఇంకొకటి కలిపితే ఎన్ని?\"",
+                "घर पर भी खेलें: \"म से क्या शुरू होता है?\", \"दो सेब और एक और, कितने हुए?\""
+            )
         }
 
     companion object {
@@ -272,7 +347,7 @@ class Child(
     var photo: String? = null,
     var bg: Int = 0,
 ) {
-    val totalStars: Int get() = stars.values.sum()
+    val totalStars: Int get() = stars.filterKeys { !it.startsWith("g_") }.values.sum()
 }
 
 fun dayKey(offsetDays: Int = 0): String {
@@ -383,6 +458,7 @@ sealed class Screen {
     data class Play(val act: Act) : Screen()
     data object Print : Screen()
     data object Parent : Screen()
+    data class Game(val game: BrainGame) : Screen()
 }
 
 class AppState(private val ctx: Context, val speaker: Speaker) {
@@ -409,14 +485,16 @@ class AppState(private val ctx: Context, val speaker: Speaker) {
 
     fun back() {
         screen = when (screen) {
+            is Screen.Game -> Screen.Play(Act.PUZZLES)
             is Screen.Play, Screen.Print, Screen.Parent -> Screen.Home
             else -> Screen.Profiles
         }
     }
 
-    fun award(act: Act, n: Int = 1) {
+    fun award(act: Act, n: Int = 1, game: String? = null) {
         val c = current ?: return
         c.stars[act.key] = (c.stars[act.key] ?: 0) + n
+        if (game != null) c.stars["g_$game"] = (c.stars["g_$game"] ?: 0) + n
         val d = dayKey()
         c.daily[d] = (c.daily[d] ?: 0) + n
         c.doneOn.getOrPut(d) { mutableSetOf() }.add(act.key)
@@ -427,7 +505,7 @@ class AppState(private val ctx: Context, val speaker: Speaker) {
 
     fun planFor(c: Child): List<Act> {
         val rnd = kotlin.random.Random((c.id + dayKey()).hashCode())
-        val pool = Act.entries.shuffled(rnd)
+        val pool = Act.entries.filter { it != Act.PUZZLES }.shuffled(rnd)
         return pool.take(4)
     }
 }

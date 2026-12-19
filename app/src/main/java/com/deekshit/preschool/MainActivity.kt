@@ -101,6 +101,7 @@ fun App(s: AppState) {
                 Screen.Home -> HomeScreen(s)
                 Screen.Print -> PrintScreen(s)
                 Screen.Parent -> ParentScreen(s)
+                is Screen.Game -> GameScreen(s, sc.game)
                 is Screen.Play -> when (sc.act) {
                     Act.TRACE_LETTERS -> TracingScreen(s, numbers = false)
                     Act.TRACE_NUMBERS -> TracingScreen(s, numbers = true)
@@ -109,7 +110,8 @@ fun App(s: AppState) {
                     Act.SHAPES -> ShapesScreen(s)
                     Act.COLOURS -> ColoursScreen(s)
                     Act.COLOURING -> ColouringScreen(s)
-                    Act.PUZZLES -> PuzzlesScreen(s)
+                    Act.PUZZLES -> BrainHubScreen(s, null)
+                    Act.MEMORY, Act.LOGIC, Act.SPATIAL, Act.MATHS -> BrainHubScreen(s, sc.act)
                 }
             }
         }
@@ -393,7 +395,7 @@ fun HomeScreen(s: AppState) {
         Spacer(Modifier.height(14.dp))
         Text(s.t(S.activities), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
         Spacer(Modifier.height(6.dp))
-        Act.entries.chunked(2).forEach { row ->
+        Act.entries.filter { !it.isGameGroup }.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { a ->
                     Column(
@@ -477,6 +479,20 @@ fun ParentScreen(s: AppState) {
                                 .border(1.dp, Indigo.copy(alpha = 0.4f), RoundedCornerShape(8.dp)))
                         }
                         Text(" $v", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Card {
+                Text("🧠 " + s.t(S.brainGames), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                GAME_GROUPS.forEach { gr ->
+                    Text(gr.emoji + " " + s.t(gr.title), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 8.dp))
+                    BrainGame.entries.filter { it.group == gr }.forEach { g ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                            Text(g.emoji + " " + s.t(g.title), Modifier.weight(1f), fontSize = 14.sp)
+                            Text("⭐ ${c.stars["g_" + g.key] ?: 0}", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
