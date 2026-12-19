@@ -30,7 +30,7 @@ for key, s in spec.items():
             src = (d.get("originalimage") or d.get("thumbnail") or {}).get("source")
             if not src:
                 raise Exception("page has no lead image")
-            fname = urllib.parse.unquote(src.split("/")[-1])
+            fname = urllib.parse.unquote(src.split("?")[0].split("/")[-1])
             fname = re.sub(r"^\d+px-", "", fname)
             if fname.lower().endswith(".svg.png"):
                 fname = fname[:-4]
