@@ -1,1 +1,252 @@
-{}
+{
+ "aeroplane": {
+  "artist": "G B_NZ",
+  "file": "United_A320_N405UA_at_BOS_(33787222465).jpg",
+  "license": "CC BY-SA 2.0"
+ },
+ "ambulance": {
+  "artist": "AleWi",
+  "file": "Stockholm,_ambulans,_2014,_21.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "ant": {
+  "artist": "Samantha Henneke from Seagrove, North Carolina, USA",
+  "file": "Red_Ant_-_March_2025.jpg",
+  "license": "CC BY 2.0"
+ },
+ "apple": {
+  "artist": "fir0002 flagstaffotos [at] gmail.com Canon 20D + Sigma 150mm f/2.8",
+  "file": "Pink_lady_and_cross_section.jpg",
+  "license": "GFDL 1.2"
+ },
+ "auto_rickshaw": {
+  "artist": "No machine-readable author provided. Brownie13 assumed (based on copyright claims).",
+  "file": "TH_Tuk_Tuk_1.jpg",
+  "license": "Public domain"
+ },
+ "banana": {
+  "artist": "TimothyPilgrim",
+  "file": "Bananavarieties.jpg",
+  "license": "CC BY-SA 3.0"
+ },
+ "bicycle": {
+  "artist": "齐健 from Peking, People's Republic of China",
+  "file": "Left_side_of_Flying_Pigeon.jpg",
+  "license": "CC BY 2.0"
+ },
+ "brinjal": {
+  "artist": "Joydeep",
+  "file": "Solanum_melongena_24_08_2012_(1).JPG",
+  "license": "CC BY-SA 3.0"
+ },
+ "bus": {
+  "artist": "SIA321",
+  "file": "LTZ1328-19-20241030-160332.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "car": {
+  "artist": "Daniel Lu (User:dllu)",
+  "file": "White_Toyota_Corolla_sedan_in_San_Jose_California_dllu.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "carrot": {
+  "artist": "Evan-Amos",
+  "file": "Vegetable-Carrot-Bundle-wStalks.jpg",
+  "license": "Public domain"
+ },
+ "cat": {
+  "artist": "Karin Langner-Bahmann, upload von Martin Bahmann",
+  "file": "Siam_lilacpoint.jpg",
+  "license": "CC BY-SA 3.0"
+ },
+ "cherry": {
+  "artist": "spurekar",
+  "file": "Cherry_season_(48216568227).jpg",
+  "license": "CC BY 2.0"
+ },
+ "chilli": {
+  "artist": "Takeaway",
+  "file": "Madame_Jeanette_and_other_chillies.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "corn": {
+  "artist": "Jonathunder",
+  "file": "CookedCornOnTheCob.JPG",
+  "license": "CC BY-SA 3.0"
+ },
+ "cow": {
+  "artist": "Kim Hansen",
+  "file": "Cow_(Fleckvieh_breed)_Oeschinensee_Slaunger_2009-07-07.jpg",
+  "license": "CC BY-SA 3.0"
+ },
+ "crab": {
+  "artist": "Hans Hillewaert",
+  "file": "Cancer_pagurus.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "cucumber": {
+  "artist": "Stephen Ausmus, USDA ARS",
+  "file": "ARS_cucumber.jpg",
+  "license": "Public domain"
+ },
+ "dog": {
+  "artist": "Crkuberan",
+  "file": "Lengthy_body_Kanni.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "dolphin": {
+  "artist": "NASA",
+  "file": "Tursiops_truncatus_01-cropped.jpg",
+  "license": "Public domain"
+ },
+ "duck": {
+  "artist": "This picture was realized by Richard Bartz by using a Canon EF 70-300mm f/4-5.6 IS USM Len",
+  "file": "Anas_platyrhynchos_male_female_quadrat.jpg",
+  "license": "CC BY-SA 2.5"
+ },
+ "elephant": {
+  "artist": "Yathin S Krishnappa",
+  "file": "Elephas_maximus_(Bandipur).jpg",
+  "license": "CC BY-SA 3.0"
+ },
+ "fish": {
+  "artist": "לינה אבוגוש",
+  "file": "Gold_fish1.jpg",
+  "license": "CC BY-SA 3.0"
+ },
+ "goat": {
+  "artist": "Kuebi = Armin Kübelbeck",
+  "file": "Hausziege_04.jpg",
+  "license": "CC BY-SA 3.0"
+ },
+ "grapes": {
+  "artist": "Vyacheslav Argenberg",
+  "file": "Grapes,_Rostov-on-Don,_Russia.jpg",
+  "license": "CC BY 4.0"
+ },
+ "hen": {
+  "artist": "Andrei Niemimäki from Turku, Finland",
+  "file": "Male_and_female_chicken_sitting_together.jpg",
+  "license": "CC BY-SA 2.0"
+ },
+ "horse": {
+  "artist": "Nokota_Horses.jpg: François Marchal derivative work: Dana boomer (talk)",
+  "file": "Nokota_Horses_cropped.jpg",
+  "license": "CC BY-SA 3.0"
+ },
+ "lion": {
+  "artist": "Giles Laurent",
+  "file": "020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "mango": {
+  "artist": "Ivar Leidus",
+  "file": "Mangos_-_single_and_halved.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "monkey": {
+  "artist": "Donald Hobern from Copenhagen, Denmark",
+  "file": "Macaca_mulatta_(22886604281).jpg",
+  "license": "CC BY 2.0"
+ },
+ "mouse": {
+  "artist": "Unknown authorUnknown author (original) / Ilmari Karonen (editing)",
+  "file": "Mouse_white_background.jpg",
+  "license": "Public domain"
+ },
+ "octopus": {
+  "artist": "albert kok",
+  "file": "Octopus2.jpg",
+  "license": "CC BY-SA 3.0"
+ },
+ "onion": {
+  "artist": "Colin",
+  "file": "Mixed_onions.jpg",
+  "license": "CC BY-SA 3.0"
+ },
+ "orange": {
+  "artist": "Ivar Leidus",
+  "file": "Oranges_-_whole-halved-segment.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "owl": {
+  "artist": "Charles J. Sharp",
+  "file": "American_Barn_Owl_(Tyto_furcata_guatemalae),_Orange_Walk.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "parrot": {
+  "artist": "Charles J. Sharp",
+  "file": "Rose-ringed_parakeet_(Psittacula_krameri_borealis)_male_Jaipur_2.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "peacock": {
+  "artist": "Kandukuru Nagarjun from Bangalore, India",
+  "file": "Peacock_on_tree_(52077240794).jpg",
+  "license": "CC BY 2.0"
+ },
+ "pear": {
+  "artist": "Keith Weller",
+  "file": "Pears.jpg",
+  "license": "Public domain"
+ },
+ "pineapple": {
+  "artist": "Suniltg at Malayalam Wikipedia",
+  "file": "കൈതച്ചക്ക.jpg",
+  "license": "CC BY 3.0"
+ },
+ "potato": {
+  "artist": "Scott Bauer, USDA ARS",
+  "file": "Patates.jpg",
+  "license": "Public domain"
+ },
+ "rabbit": {
+  "artist": "euqirneto",
+  "file": "Oryctolagus_cuniculus_-_euqirneto_-_419737670_(cropped).jpeg",
+  "license": "CC BY 4.0"
+ },
+ "scooter": {
+  "artist": "Thomas Wiersma",
+  "file": "Yamaha_Aerox_2011_.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "ship": {
+  "artist": "kees torn",
+  "file": "MAERSK_MC_KINNEY_MÖLLER_&_MARSEILLE_MAERSK_(48694054418).jpg",
+  "license": "CC BY-SA 2.0"
+ },
+ "strawberry": {
+  "artist": "Ivar Leidus",
+  "file": "Garden_strawberry_(Fragaria_×_ananassa)_single2.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "tiger": {
+  "artist": "Tisha Mukherjee",
+  "file": "Bengal_tiger_in_Sanjay_Dubri_Tiger_Reserve_December_2024_by_Tisha_Mukherjee_11.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "tomato": {
+  "artist": "Softeis",
+  "file": "Tomato_je.jpg",
+  "license": "CC BY-SA 3.0"
+ },
+ "tractor": {
+  "artist": "Mulad",
+  "file": "Ford_8N.jpg",
+  "license": "CC BY 2.0"
+ },
+ "train": {
+  "artist": "Алексей Задонский",
+  "file": "Поезд_на_фоне_горы_Шатрище._Воронежская_область.jpg",
+  "license": "CC BY-SA 4.0"
+ },
+ "watermelon": {
+  "artist": "Fred Hsu (Wikipedia:User:Fred Hsu on en.wikipedia)",
+  "file": "Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg",
+  "license": "CC BY-SA 3.0"
+ },
+ "whale": {
+  "artist": "Juan Cruzado Cortés",
+  "file": "Humpback_whale_breaching_off_Cabo_San_Lucas.jpg",
+  "license": "CC BY 4.0"
+ }
+}
