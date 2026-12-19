@@ -56,7 +56,11 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 
-enum class SheetKind { LETTERS, NUMBERS, COUNTING, SHAPES, COLOURING }
+enum class SheetKind { LETTERS, NUMBERS, COUNTING, MATCHING, SHAPES, COLOURING }
+
+enum class MatchSheet(val label: L) {
+    SHADOWS(S.shadow), NUMBERS(S.numbersDots), LETTERS(S.bigSmall), NAMES(S.shapesNames)
+}
 
 @Composable
 fun PrintScreen(s: AppState) {
@@ -65,6 +69,8 @@ fun PrintScreen(s: AppState) {
     var kind by remember { mutableStateOf(SheetKind.LETTERS) }
     val sets = letterSets(c.lang)
     var setIdx by remember { mutableIntStateOf(0) }
+    var matchType by remember { mutableStateOf(MatchSheet.SHADOWS) }
+    var picIdx by remember { mutableIntStateOf(-1) }
     var file by remember { mutableStateOf<File?>(null) }
     var preview by remember { mutableStateOf<ImageBitmap?>(null) }
 
@@ -72,6 +78,7 @@ fun PrintScreen(s: AppState) {
         SheetKind.LETTERS -> s.t(S.letterSet)
         SheetKind.NUMBERS -> s.t(S.numbersSheet)
         SheetKind.COUNTING -> s.t(S.countingSheet)
+        SheetKind.MATCHING -> s.t(S.matchingSheet)
         SheetKind.SHAPES -> s.t(S.shapesSheet)
         SheetKind.COLOURING -> s.t(S.colouringSheet)
     }
@@ -92,11 +99,26 @@ fun PrintScreen(s: AppState) {
                     }
                 }
             }
+            if (kind == SheetKind.MATCHING) {
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    MatchSheet.entries.forEach { m ->
+                        Chip(s.t(m.label), matchType == m) { matchType = m; file = null; preview = null }
+                    }
+                }
+            }
+            if (kind == SheetKind.COLOURING) {
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    Chip(s.t(S.allPictures), picIdx == -1) { picIdx = -1; file = null; preview = null }
+                    PICTURES.forEachIndexed { i, pc ->
+                        Chip(pc.name.get(c.lang), picIdx == i) { picIdx = i; file = null; preview = null }
+                    }
+                }
+            }
             Spacer(Modifier.height(10.dp))
             BigButton("📄 " + s.t(S.makePdf), color = Color(0xFF00897B), modifier = Modifier.fillMaxWidth()) {
                 try {
                     val glyphs = sets[setIdx.coerceIn(0, sets.size - 1)].items
-                    val f = Pdf.make(ctx, kind, glyphs, c)
+                    val f = Pdf.make(ctx, kind, glyphs, c, matchType, picIdx)
                     file = f
                     preview = Pdf.preview(f)
                 } catch (e: Exception) {
@@ -196,7 +218,7 @@ object Pdf {
         return pageNo
     }
 
-    fun make(ctx: Context, kind: SheetKind, letters: List<String>, child: Child): File {
+    fun make(ctx: Context, kind: SheetKind, letters: List<String>, child: Child, match: MatchSheet = MatchSheet.SHADOWS, picture: Int = -1): File {
         val l = child.lang
         val doc = PdfDocument()
         when (kind) {
@@ -204,7 +226,8 @@ object Pdf {
             SheetKind.NUMBERS -> traceRows(doc, NUMBERS, 11, S.traceNumbers.get(l), S.pdfNumberInstr.get(l), child, 1)
             SheetKind.COUNTING -> countingPages(doc, child)
             SheetKind.SHAPES -> shapesPage(doc, child)
-            SheetKind.COLOURING -> colouringPages(doc, child)
+            SheetKind.COLOURING -> colouringPages(doc, child, picture)
+            SheetKind.MATCHING -> matchingPages(doc, child, match)
         }
         val dir = File(ctx.cacheDir, "pdfs").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
@@ -273,9 +296,10 @@ object Pdf {
         doc.finishPage(page)
     }
 
-    private fun colouringPages(doc: PdfDocument, child: Child) {
+    private fun colouringPages(doc: PdfDocument, child: Child, only: Int) {
         val l = child.lang
-        PICTURES.forEachIndexed { i, pic ->
+        val list = if (only in PICTURES.indices) listOf(PICTURES[only]) else PICTURES
+        list.forEachIndexed { i, pic ->
             val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, i + 1).create())
             val cv = page.canvas
             header(cv, pic.name.get(l), S.pdfColouringInstr.get(l), child)
@@ -283,6 +307,82 @@ object Pdf {
             cv.save(); cv.translate((W - side) / 2f, TOP + 20f)
             pic.parts.forEach { part -> cv.drawPath(partPath(part, side).asAndroidPath(), outline(3f)) }
             cv.restore()
+            doc.finishPage(page)
+        }
+    }
+
+    /** "Draw a line to match" sheets: left column items, right column the same items shuffled. */
+    private fun matchingPages(doc: PdfDocument, child: Child, type: MatchSheet) {
+        val l = child.lang
+        val rows = if (type == MatchSheet.LETTERS) 6 else 5
+        val maxN = if (child.age <= 3) 5 else 10
+        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF2B2B3C.toInt() }
+        val black = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF263238.toInt() }
+        val big = text(46f, true)
+        val label = text(20f, true)
+        for (pg in 1..2) {
+            val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, pg).create())
+            val cv = page.canvas
+            header(cv, S.matchingSheet.get(l) + " – " + type.label.get(l), S.pdfMatchInstr.get(l), child)
+            val rowH = (BOTTOM - TOP) / rows
+            val cell = minOf(rowH - 16f, 110f)
+            val leftX = M + 10f
+            val rightX = W - M - 10f - cell
+            val n = rows
+            val leftItems: List<Int> = when (type) {
+                MatchSheet.SHADOWS, MatchSheet.NAMES -> ShapeKind.entries.indices.shuffled().take(n)
+                MatchSheet.NUMBERS -> (1..maxN).shuffled().take(n)
+                MatchSheet.LETTERS -> (0 until 26).shuffled().take(n)
+            }
+            val rightItems = leftItems.shuffled()
+
+            fun drawItem(v: Int, right: Boolean, x: Float, y: Float) {
+                when (type) {
+                    MatchSheet.SHADOWS -> {
+                        val p = shapePath(ShapeKind.entries[v], Size(cell, cell)).asAndroidPath()
+                        cv.save(); cv.translate(x, y); cv.drawPath(p, if (right) black else outline(3f)); cv.restore()
+                    }
+                    MatchSheet.NAMES -> {
+                        if (!right) {
+                            val p = shapePath(ShapeKind.entries[v], Size(cell, cell)).asAndroidPath()
+                            cv.save(); cv.translate(x, y); cv.drawPath(p, outline(3f)); cv.restore()
+                        } else {
+                            val k = ShapeKind.entries[v]
+                            val name = k.label.get(l)
+                            cv.drawText(name, x + cell - label.measureText(name), y + cell / 2f + 7f, label)
+                            if (l != Lang.EN) {
+                                val sub = text(12f)
+                                cv.drawText(k.label.en, x + cell - sub.measureText(k.label.en), y + cell / 2f + 26f, sub)
+                            }
+                        }
+                    }
+                    MatchSheet.NUMBERS -> {
+                        if (!right) {
+                            val str = "$v"
+                            cv.drawText(str, x + (cell - big.measureText(str)) / 2f, y + cell / 2f + 16f, big)
+                        } else {
+                            val r = 7f
+                            for (i in 0 until v) {
+                                val cx = x + 12f + (i % 5) * (r * 2 + 6f)
+                                val cy = y + cell / 2f - 10f + (i / 5) * (r * 2 + 6f)
+                                cv.drawCircle(cx, cy, r, outline(2f))
+                            }
+                        }
+                    }
+                    MatchSheet.LETTERS -> {
+                        val ch = if (right) EN_SMALL[v] else EN_CAPS[v]
+                        cv.drawText(ch, x + (cell - big.measureText(ch)) / 2f, y + cell / 2f + 16f, big)
+                    }
+                }
+            }
+
+            for (i in 0 until n) {
+                val top = TOP + i * rowH + (rowH - cell) / 2f
+                drawItem(leftItems[i], false, leftX, top)
+                drawItem(rightItems[i], true, rightX, top)
+                cv.drawCircle(leftX + cell + 22f, top + cell / 2f, 6f, dotPaint)
+                cv.drawCircle(rightX - 22f, top + cell / 2f, 6f, dotPaint)
+            }
             doc.finishPage(page)
         }
     }

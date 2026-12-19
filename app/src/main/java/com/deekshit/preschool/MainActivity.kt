@@ -34,7 +34,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +82,11 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun App(s: AppState) {
+    val ctx = LocalContext.current
+    LaunchedEffect(Unit) {
+        val info = Updater.latest()
+        if (info != null && info.build > Updater.currentBuild(ctx)) s.update = info
+    }
     BackHandler(enabled = s.screen != Screen.Profiles) { s.back() }
     Surface(Modifier.fillMaxSize(), color = Cream) {
         Box(Modifier.safeDrawingPadding()) {
@@ -183,7 +193,8 @@ fun ProfilesScreen(s: AppState) {
         listOf(Lang.EN, Lang.TE, Lang.HI).forEach {
             Text(S.whoIsLearning.get(it), fontSize = 17.sp, color = Ink, textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.height(16.dp))
+        UpdateBanner(s)
+        Spacer(Modifier.height(10.dp))
         s.tick
         s.children.forEach { c ->
             Row(
@@ -307,6 +318,7 @@ fun HomeScreen(s: AppState) {
         }
         Row { Lang.entries.forEach { l -> Chip(l.label, c.lang == l) { c.lang = l; s.save() } } }
         VoiceWarning(s)
+        UpdateBanner(s)
         Spacer(Modifier.height(10.dp))
 
         Card(color = Color(0xFFFFF0C2)) {
@@ -370,6 +382,8 @@ fun ParentScreen(s: AppState) {
     val c = s.current ?: return
     s.tick
     var tipLang by remember { mutableStateOf(c.lang) }
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize()) {
         TopBar(s, "👪 " + s.t(S.parents))
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
@@ -423,6 +437,22 @@ fun ParentScreen(s: AppState) {
                     Text(a.emoji + " " + a.title.get(tipLang), fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 8.dp))
                     Text(a.tip.get(tipLang), fontSize = 15.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            UpdateBanner(s)
+            Card {
+                Text(s.t(S.version) + " " + Updater.currentBuild(ctx), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                BigButton("🔄 " + s.t(S.checkUpdates), modifier = Modifier.fillMaxWidth()) {
+                    scope.launch {
+                        val info = Updater.latest()
+                        when {
+                            info == null -> Toast.makeText(ctx, s.t(S.noInternet), Toast.LENGTH_LONG).show()
+                            info.build > Updater.currentBuild(ctx) -> s.update = info
+                            else -> Toast.makeText(ctx, s.t(S.upToDate), Toast.LENGTH_LONG).show()
+                        }
+                    }
                 }
             }
         }

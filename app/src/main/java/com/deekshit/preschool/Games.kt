@@ -32,6 +32,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -266,6 +272,7 @@ fun <T> ChoiceGame(
     makeRound: () -> Round<T>,
     header: @Composable (Round<T>) -> Unit,
     option: @Composable (T) -> Unit,
+    extra: @Composable () -> Unit = {},
 ) {
     var n by remember { mutableIntStateOf(0) }
     val r = remember(n) { makeRound() }
@@ -278,6 +285,7 @@ fun <T> ChoiceGame(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             TopBar(s, act.emoji + " " + s.t(act.title))
+            extra()
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(r.prompt, Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Ink)
                 RoundIcon("🔊") { s.sayText(r.prompt) }
@@ -348,26 +356,118 @@ fun CountingScreen(s: AppState) {
     )
 }
 
+enum class MatchMode(val label: L) {
+    SAME(S.samePicture), SHADOW(S.shadow), COUNT(S.numberCount), LETTERS(S.bigSmall), OUTLINE(S.shapeOutline)
+}
+
+/** Draws its content as a solid black silhouette. */
+fun Modifier.silhouette(): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        drawRect(Color(0xFF263238), blendMode = BlendMode.SrcIn)
+    }
+
 @Composable
 fun MatchingScreen(s: AppState) {
     val age = s.current?.age ?: 4
     val count = if (age <= 3) 4 else 6
-    ChoiceGame(
-        s, Act.MATCHING, columns = if (count == 4) 2 else 3,
-        makeRound = {
-            val pick = EMOJIS.shuffled().take(count)
-            Round(s.t(S.matchPrompt), pick, pick.random(), s.t(S.great))
-        },
-        header = { r ->
-            Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier.size(130.dp).clip(RoundedCornerShape(26.dp)).background(Color(0xFFD9F2C7)),
-                    contentAlignment = Alignment.Center
-                ) { Text(r.answer, fontSize = 80.sp) }
+    val cols = if (count == 4) 2 else 3
+    var mode by remember { mutableStateOf(MatchMode.SAME) }
+    val modeChips: @Composable () -> Unit = {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
+            MatchMode.entries.forEach { m -> Chip(s.t(m.label), mode == m) { mode = m } }
+        }
+    }
+    val bigTile: @Composable (@Composable () -> Unit) -> Unit = { inner ->
+        Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(140.dp).clip(RoundedCornerShape(26.dp)).background(Color(0xFFD9F2C7)),
+                contentAlignment = Alignment.Center
+            ) { inner() }
+        }
+    }
+    key(mode) {
+        when (mode) {
+            MatchMode.SAME -> ChoiceGame(
+                s, Act.MATCHING, cols,
+                makeRound = {
+                    val pick = EMOJIS.shuffled().take(count)
+                    Round(s.t(S.matchPrompt), pick, pick.random(), s.t(S.great))
+                },
+                header = { r -> bigTile { Text(r.answer, fontSize = 80.sp) } },
+                option = { Text(it, fontSize = 56.sp) },
+                extra = modeChips
+            )
+            MatchMode.SHADOW -> ChoiceGame(
+                s, Act.MATCHING, cols,
+                makeRound = {
+                    val pick = EMOJIS.shuffled().take(count)
+                    Round(s.t(S.shadowPrompt), pick, pick.random(), s.t(S.great))
+                },
+                header = { r -> bigTile { Text(r.answer, fontSize = 84.sp, modifier = Modifier.silhouette()) } },
+                option = { Text(it, fontSize = 56.sp) },
+                extra = modeChips
+            )
+            MatchMode.COUNT -> {
+                val maxN = if (age <= 3) 5 else 10
+                val emoji = remember { arrayOf(EMOJIS.random()) }
+                ChoiceGame(
+                    s, Act.MATCHING, 2,
+                    makeRound = {
+                        emoji[0] = EMOJIS.random()
+                        val opts = (1..maxN).shuffled().take(4)
+                        val n = opts.random()
+                        Round(String.format(S.countMatchPrompt.get(s.lang), n), opts, n, "$n! " + s.t(S.great))
+                    },
+                    header = { r -> bigTile { Text("${r.answer}", fontSize = 84.sp, fontWeight = FontWeight.Bold, color = Indigo) } },
+                    option = { n ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            List(n) { emoji[0] }.chunked(4).forEach { row ->
+                                Row { row.forEach { Text(it, fontSize = 22.sp) } }
+                            }
+                        }
+                    },
+                    extra = modeChips
+                )
             }
-        },
-        option = { Text(it, fontSize = 56.sp) }
-    )
+            MatchMode.LETTERS -> ChoiceGame(
+                s, Act.MATCHING, cols,
+                makeRound = {
+                    val pick = EN_SMALL.shuffled().take(count)
+                    val ans = pick.random()
+                    Round(String.format(S.smallLetterPrompt.get(s.lang), ans.uppercase()), pick, ans, ans.uppercase() + ", " + ans + ". " + s.t(S.great))
+                },
+                header = { r -> bigTile { Text(r.answer.uppercase(), fontSize = 84.sp, fontWeight = FontWeight.Bold, color = Indigo) } },
+                option = { Text(it, fontSize = 52.sp, fontWeight = FontWeight.Bold, color = Ink) },
+                extra = modeChips
+            )
+            MatchMode.OUTLINE -> {
+                val palette = COLOURS.filter { it.color != Color.White && it.color != Color(0xFF212121) }
+                ChoiceGame(
+                    s, Act.MATCHING, 2,
+                    makeRound = {
+                        val kinds = ShapeKind.entries.shuffled().take(4)
+                        val ans = kinds.random()
+                        Round(s.t(S.outlinePrompt), kinds, ans, ans.label.get(s.lang) + ". " + s.t(S.great))
+                    },
+                    header = { r ->
+                        bigTile {
+                            Canvas(Modifier.fillMaxSize().padding(16.dp)) {
+                                drawPath(shapePath(r.answer, size), Ink,
+                                    style = Stroke(width = 8f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 12f))))
+                            }
+                        }
+                    },
+                    option = { kind ->
+                        val col = palette[kind.ordinal % palette.size].color
+                        Canvas(Modifier.fillMaxSize().padding(14.dp)) { drawPath(shapePath(kind, size), col) }
+                    },
+                    extra = modeChips
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -433,7 +533,7 @@ fun ColouringScreen(s: AppState) {
     var pic by remember { mutableIntStateOf(0) }
     val picture = PICTURES[pic]
     val fills = remember(pic) { mutableStateListOf<Color>().apply { repeat(picture.parts.size) { add(Color.White) } } }
-    var brush by remember { mutableStateOf(COLOURS[0]) }
+    var brush by remember { mutableStateOf(PALETTE[0]) }
     val awarded = remember { mutableStateListOf<Int>() }
     var celebrate by remember { mutableStateOf(false) }
 
@@ -443,9 +543,22 @@ fun ColouringScreen(s: AppState) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             TopBar(s, Act.COLOURING.emoji + " " + s.t(Act.COLOURING.title))
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
+                PICTURES.forEachIndexed { i, pc ->
+                    Box(
+                        Modifier.padding(4.dp).size(64.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
+                            .border(if (i == pic) 3.dp else 1.dp, if (i == pic) Indigo else Color.LightGray, RoundedCornerShape(12.dp))
+                            .clickable { pic = i }
+                    ) {
+                        Canvas(Modifier.fillMaxSize().padding(4.dp)) {
+                            pc.parts.forEach { part -> drawPath(partPath(part, size.width), Ink, style = Stroke(width = 1.5f)) }
+                        }
+                    }
+                }
+            }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundIcon("◀") { pic = (pic - 1 + PICTURES.size) % PICTURES.size }
-                Text(picture.name.get(s.lang), Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                Text(picture.name.get(s.lang) + "  (${pic + 1}/${PICTURES.size})", Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center, color = Ink)
                 RoundIcon("▶") { pic = (pic + 1) % PICTURES.size }
             }
@@ -469,11 +582,13 @@ fun ColouringScreen(s: AppState) {
                     }
                 }
             }
-            COLOURS.chunked(5).forEach { row ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Text("🖌️ " + brush.label.get(s.lang), Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            PALETTE.chunked(6).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     row.forEach { item ->
                         Box(
-                            Modifier.padding(4.dp).size(54.dp).clip(CircleShape).background(item.color)
+                            Modifier.padding(3.dp).size(46.dp).clip(CircleShape).background(item.color)
                                 .border(if (brush == item) 5.dp else 2.dp, if (brush == item) Indigo else Color.LightGray, CircleShape)
                                 .clickable { brush = item; s.sayText(item.label.get(s.lang)) }
                         )
@@ -481,6 +596,10 @@ fun ColouringScreen(s: AppState) {
                 }
             }
             Spacer(Modifier.height(10.dp))
+            BigButton("↺ " + s.t(S.clearAll), color = Color.Gray, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                for (i in fills.indices) fills[i] = Color.White
+            }
+            Spacer(Modifier.height(8.dp))
             BigButton("✔ " + s.t(S.done), color = Good, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 s.say(S.great)
                 celebrate = true

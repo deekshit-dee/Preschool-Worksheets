@@ -3,6 +3,7 @@ package com.deekshit.preschool
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +114,38 @@ object S {
     val countingSheet = L("Counting", "లెక్కపెట్టడం", "गिनती")
     val shapesSheet = L("Shapes", "ఆకారాలు", "आकार")
     val colouringSheet = L("Colouring pages", "రంగుల బొమ్మలు", "रंग भरने के चित्र")
+
+    // Updates
+    val updateAvailable = L("A new version of the app is ready", "యాప్ కొత్త వెర్షన్ సిద్ధంగా ఉంది", "ऐप का नया संस्करण तैयार है")
+    val updateNow = L("Update now", "ఇప్పుడే అప్‌డేట్ చేయి", "अभी अपडेट करें")
+    val installNow = L("Install update", "అప్‌డేట్ ఇన్‌స్టాల్ చేయి", "अपडेट इंस्टॉल करें")
+    val downloading = L("Downloading…", "డౌన్‌లోడ్ అవుతోంది…", "डाउनलोड हो रहा है…")
+    val allowInstall = L(
+        "Turn on \"Allow from this source\" for Preschool Worksheets, come back, then tap Install update.",
+        "Preschool Worksheets కు \"Allow from this source\" ఆన్ చేసి, తిరిగి వచ్చి ఇన్‌స్టాల్ నొక్కండి.",
+        "Preschool Worksheets के लिए \"Allow from this source\" चालू करें, वापस आएँ और इंस्टॉल दबाएँ।"
+    )
+    val checkUpdates = L("Check for updates", "అప్‌డేట్‌ల కోసం చూడు", "अपडेट देखें")
+    val upToDate = L("You have the latest version", "మీ దగ్గర తాజా వెర్షన్ ఉంది", "आपके पास नया संस्करण है")
+    val noInternet = L("Could not reach the internet. Try again later.", "ఇంటర్నెట్ అందలేదు. తర్వాత ప్రయత్నించండి.", "इंटरनेट नहीं मिला। बाद में कोशिश करें।")
+    val version = L("Version", "వెర్షన్", "संस्करण")
+
+    // Matching modes & sheets
+    val samePicture = L("Same picture", "అదే బొమ్మ", "वही तस्वीर")
+    val shadow = L("Shadows", "నీడలు", "परछाईं")
+    val numberCount = L("Number & count", "సంఖ్య & లెక్క", "संख्या और गिनती")
+    val bigSmall = L("A ↔ a", "A ↔ a", "A ↔ a")
+    val shapeOutline = L("Shape outline", "ఆకారం గీత", "आकार की रेखा")
+    val shadowPrompt = L("Whose shadow is this?", "ఈ నీడ ఎవరిది?", "यह परछाईं किसकी है?")
+    val countMatchPrompt = L("Which group has %s?", "%s ఉన్న గుంపు ఏది?", "किस समूह में %s हैं?")
+    val smallLetterPrompt = L("Find the small letter for %s", "%s కి చిన్న అక్షరం వెతుకు", "%s का छोटा अक्षर ढूँढो")
+    val outlinePrompt = L("Which shape fits this outline?", "ఈ గీతకు ఏ ఆకారం సరిపోతుంది?", "इस रेखा में कौन सा आकार आएगा?")
+    val matchingSheet = L("Matching", "జత చేయడం", "मिलान")
+    val pdfMatchInstr = L("Draw a line to match.", "గీత గీసి జత చేయి.", "रेखा खींचकर मिलाओ।")
+    val shapesNames = L("Shapes & names", "ఆకారాలు & పేర్లు", "आकार और नाम")
+    val numbersDots = L("Numbers & dots", "సంఖ్యలు & చుక్కలు", "संख्या और बिंदु")
+    val allPictures = L("All pictures", "అన్ని బొమ్మలు", "सभी चित्र")
+    val clearAll = L("Start again", "మళ్ళీ మొదలుపెట్టు", "फिर से शुरू")
 
     val generalTip = L(
         "Keep sessions short: 10–15 minutes is enough at this age. Stop while your child is still enjoying it.",
@@ -313,6 +346,12 @@ class AppState(private val ctx: Context, val speaker: Speaker) {
     var current by mutableStateOf<Child?>(null)
     var screen by mutableStateOf<Screen>(Screen.Profiles)
     var tick by mutableIntStateOf(0)
+
+    // In-app update
+    var update by mutableStateOf<Updater.Info?>(null)
+    var updateFile by mutableStateOf<java.io.File?>(null)
+    var downloading by mutableStateOf(false)
+    var progress by mutableFloatStateOf(0f)
 
     val lang: Lang get() = current?.lang ?: Lang.EN
     fun t(l: L): String = l.get(lang)

@@ -163,4 +163,166 @@ val PICTURES = listOf(
             Part.C(0.86f, 0.58f, 0.025f),
         )
     ),
+    Picture(
+        L("Tree", "చెట్టు", "पेड़"), listOf(
+            Part.R(0f, 0f, 1f, 0.8f),
+            Part.R(0f, 0.8f, 1f, 1f),
+            Part.C(0.12f, 0.12f, 0.07f),
+            Part.R(0.44f, 0.5f, 0.56f, 0.86f),
+            Part.C(0.33f, 0.43f, 0.14f),
+            Part.C(0.67f, 0.43f, 0.14f),
+            Part.C(0.5f, 0.3f, 0.19f),
+            Part.C(0.42f, 0.27f, 0.035f),
+            Part.C(0.6f, 0.38f, 0.035f),
+            Part.C(0.35f, 0.47f, 0.035f),
+            Part.C(0.66f, 0.5f, 0.035f),
+        )
+    ),
+    Picture(
+        L("Butterfly", "సీతాకోకచిలుక", "तितली"), listOf(
+            Part.R(0f, 0f, 1f, 1f),
+            Part.P(0.485f, 0.14f, 0.4f, 0.05f, 0.42f, 0.04f, 0.5f, 0.13f),
+            Part.P(0.515f, 0.14f, 0.6f, 0.05f, 0.58f, 0.04f, 0.5f, 0.13f),
+            Part.O(0.1f, 0.18f, 0.5f, 0.52f),
+            Part.O(0.5f, 0.18f, 0.9f, 0.52f),
+            Part.O(0.18f, 0.48f, 0.5f, 0.8f),
+            Part.O(0.5f, 0.48f, 0.82f, 0.8f),
+            Part.C(0.3f, 0.34f, 0.07f),
+            Part.C(0.7f, 0.34f, 0.07f),
+            Part.C(0.35f, 0.64f, 0.05f),
+            Part.C(0.65f, 0.64f, 0.05f),
+            Part.O(0.46f, 0.2f, 0.54f, 0.82f),
+            Part.C(0.5f, 0.17f, 0.05f),
+        )
+    ),
+    Picture(
+        L("Boat", "పడవ", "नाव"), listOf(
+            Part.R(0f, 0f, 1f, 0.66f),
+            Part.R(0f, 0.66f, 1f, 1f),
+            Part.C(0.15f, 0.15f, 0.07f),
+            Part.R(0.49f, 0.14f, 0.51f, 0.62f),
+            Part.P(0.53f, 0.17f, 0.53f, 0.58f, 0.82f, 0.58f),
+            Part.P(0.47f, 0.25f, 0.47f, 0.58f, 0.24f, 0.58f),
+            Part.P(0.14f, 0.62f, 0.86f, 0.62f, 0.72f, 0.79f, 0.28f, 0.79f),
+            Part.O(0.05f, 0.84f, 0.35f, 0.91f),
+            Part.O(0.6f, 0.87f, 0.92f, 0.94f),
+        )
+    ),
+    Picture(
+        L("Ice cream", "ఐస్ క్రీమ్", "आइसक्रीम"), listOf(
+            Part.R(0f, 0f, 1f, 1f),
+            Part.P(0.35f, 0.5f, 0.65f, 0.5f, 0.5f, 0.94f),
+            Part.C(0.5f, 0.45f, 0.17f),
+            Part.O(0.36f, 0.5f, 0.46f, 0.6f),
+            Part.O(0.55f, 0.5f, 0.65f, 0.62f),
+            Part.C(0.5f, 0.27f, 0.13f),
+            Part.C(0.5f, 0.12f, 0.045f),
+        )
+    ),
+    Picture(
+        L("Rocket", "రాకెట్", "रॉकेट"), listOf(
+            Part.R(0f, 0f, 1f, 1f),
+            Part.C(0.82f, 0.18f, 0.08f),
+            Part.C(0.15f, 0.2f, 0.02f),
+            Part.C(0.25f, 0.6f, 0.02f),
+            Part.C(0.8f, 0.7f, 0.02f),
+            Part.P(0.43f, 0.75f, 0.57f, 0.75f, 0.5f, 0.94f),
+            Part.P(0.4f, 0.58f, 0.27f, 0.8f, 0.4f, 0.75f),
+            Part.P(0.6f, 0.58f, 0.73f, 0.8f, 0.6f, 0.75f),
+            Part.R(0.4f, 0.3f, 0.6f, 0.76f),
+            Part.P(0.4f, 0.3f, 0.5f, 0.08f, 0.6f, 0.3f),
+            Part.C(0.5f, 0.43f, 0.06f),
+        )
+    ),
+    Picture(
+        L("Balloons", "బెలూన్లు", "गुब्बारे"), listOf(
+            Part.R(0f, 0f, 1f, 0.9f),
+            Part.R(0f, 0.9f, 1f, 1f),
+            Part.P(0.27f, 0.5f, 0.495f, 0.9f, 0.505f, 0.9f, 0.285f, 0.5f),
+            Part.P(0.5f, 0.44f, 0.495f, 0.9f, 0.505f, 0.9f, 0.51f, 0.44f),
+            Part.P(0.72f, 0.52f, 0.495f, 0.9f, 0.505f, 0.9f, 0.735f, 0.52f),
+            Part.O(0.14f, 0.16f, 0.4f, 0.5f),
+            Part.O(0.37f, 0.08f, 0.63f, 0.43f),
+            Part.O(0.6f, 0.18f, 0.86f, 0.52f),
+            Part.C(0.8f, 0.1f, 0.06f),
+        )
+    ),
+    Picture(
+        L("Apple", "ఆపిల్", "सेब"), listOf(
+            Part.R(0f, 0f, 1f, 1f),
+            Part.R(0.48f, 0.1f, 0.53f, 0.3f),
+            Part.O(0.53f, 0.11f, 0.75f, 0.22f),
+            Part.O(0.18f, 0.25f, 0.82f, 0.88f),
+            Part.O(0.3f, 0.36f, 0.4f, 0.52f),
+        )
+    ),
+    Picture(
+        L("Cat", "పిల్లి", "बिल्ली"), listOf(
+            Part.R(0f, 0f, 1f, 1f),
+            Part.P(0.2f, 0.45f, 0.27f, 0.1f, 0.47f, 0.3f),
+            Part.P(0.8f, 0.45f, 0.73f, 0.1f, 0.53f, 0.3f),
+            Part.P(0.26f, 0.32f, 0.29f, 0.18f, 0.39f, 0.28f),
+            Part.P(0.74f, 0.32f, 0.71f, 0.18f, 0.61f, 0.28f),
+            Part.O(0.16f, 0.24f, 0.84f, 0.88f),
+            Part.O(0.31f, 0.43f, 0.43f, 0.56f),
+            Part.O(0.57f, 0.43f, 0.69f, 0.56f),
+            Part.P(0.45f, 0.62f, 0.55f, 0.62f, 0.5f, 0.68f),
+            Part.C(0.29f, 0.7f, 0.05f),
+            Part.C(0.71f, 0.7f, 0.05f),
+        )
+    ),
+    Picture(
+        L("Kite", "గాలిపటం", "पतंग"), listOf(
+            Part.R(0f, 0f, 1f, 1f),
+            Part.O(0.6f, 0.62f, 0.92f, 0.74f),
+            Part.O(0.68f, 0.56f, 0.86f, 0.7f),
+            Part.P(0.5f, 0.75f, 0.495f, 0.95f, 0.505f, 0.95f, 0.51f, 0.75f),
+            Part.P(0.5f, 0.1f, 0.5f, 0.4f, 0.28f, 0.4f),
+            Part.P(0.5f, 0.1f, 0.72f, 0.4f, 0.5f, 0.4f),
+            Part.P(0.28f, 0.4f, 0.5f, 0.4f, 0.5f, 0.76f),
+            Part.P(0.5f, 0.4f, 0.72f, 0.4f, 0.5f, 0.76f),
+            Part.P(0.5f, 0.8f, 0.43f, 0.77f, 0.43f, 0.83f),
+            Part.P(0.5f, 0.8f, 0.57f, 0.77f, 0.57f, 0.83f),
+            Part.P(0.5f, 0.9f, 0.43f, 0.87f, 0.43f, 0.93f),
+            Part.P(0.5f, 0.9f, 0.57f, 0.87f, 0.57f, 0.93f),
+        )
+    ),
+    Picture(
+        L("Train", "రైలు", "रेलगाड़ी"), listOf(
+            Part.R(0f, 0f, 1f, 0.82f),
+            Part.R(0f, 0.82f, 1f, 1f),
+            Part.R(0f, 0.84f, 1f, 0.87f),
+            Part.C(0.2f, 0.26f, 0.05f),
+            Part.C(0.28f, 0.17f, 0.065f),
+            Part.R(0.15f, 0.36f, 0.22f, 0.5f),
+            Part.R(0.3f, 0.32f, 0.46f, 0.5f),
+            Part.R(0.08f, 0.5f, 0.46f, 0.79f),
+            Part.R(0.34f, 0.36f, 0.42f, 0.46f),
+            Part.R(0.5f, 0.46f, 0.92f, 0.79f),
+            Part.R(0.55f, 0.52f, 0.66f, 0.63f),
+            Part.R(0.76f, 0.52f, 0.87f, 0.63f),
+            Part.C(0.17f, 0.8f, 0.055f),
+            Part.C(0.37f, 0.8f, 0.055f),
+            Part.C(0.6f, 0.8f, 0.055f),
+            Part.C(0.82f, 0.8f, 0.055f),
+        )
+    ),
+)
+
+/** Big palette for colouring: the 10 named colours plus shades. */
+val PALETTE = COLOURS + listOf(
+    ColourItem(L("dark red", "ముదురు ఎరుపు", "गहरा लाल"), Color(0xFF8E1B1B)),
+    ColourItem(L("light pink", "లేత గులాబీ", "हल्का गुलाबी"), Color(0xFFFFC1DA)),
+    ColourItem(L("peach", "పీచ్", "आड़ू"), Color(0xFFFFCBA4)),
+    ColourItem(L("cream", "క్రీమ్", "क्रीम"), Color(0xFFFFF3B0)),
+    ColourItem(L("light green", "లేత ఆకుపచ్చ", "हल्का हरा"), Color(0xFF9BE08F)),
+    ColourItem(L("dark green", "ముదురు ఆకుపచ్చ", "गहरा हरा"), Color(0xFF1B5E20)),
+    ColourItem(L("sky blue", "ఆకాశ నీలం", "आसमानी"), Color(0xFF8FD3FF)),
+    ColourItem(L("dark blue", "ముదురు నీలం", "गहरा नीला"), Color(0xFF14286B)),
+    ColourItem(L("light purple", "లేత ఊదా", "हल्का बैंगनी"), Color(0xFFCDB4F5)),
+    ColourItem(L("light brown", "లేత గోధుమ", "हल्का भूरा"), Color(0xFFC89B6D)),
+    ColourItem(L("skin colour", "చర్మం రంగు", "त्वचा का रंग"), Color(0xFFE8B48F)),
+    ColourItem(L("grey", "బూడిద", "स्लेटी"), Color(0xFF8A8A8A)),
+    ColourItem(L("light grey", "లేత బూడిద", "हल्का स्लेटी"), Color(0xFFD6D6D6)),
+    ColourItem(L("gold", "బంగారు", "सुनहरा"), Color(0xFFD4A017)),
 )
