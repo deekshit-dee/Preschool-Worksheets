@@ -56,7 +56,11 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 
-enum class SheetKind { LETTERS, NUMBERS, COUNTING, MATCHING, SHAPES, COLOURING }
+enum class SheetKind { LETTERS, NUMBERS, COUNTING, MATCHING, PUZZLES, SHAPES, COLOURING }
+
+enum class PuzzleSheet(val label: L) {
+    MAZE(S.maze), ODD(S.oddOne), PATTERN(S.whatNext), MISSING(S.missingNum)
+}
 
 enum class MatchSheet(val label: L) {
     SHADOWS(S.shadow), NUMBERS(S.numbersDots), LETTERS(S.bigSmall), NAMES(S.shapesNames)
@@ -71,6 +75,7 @@ fun PrintScreen(s: AppState) {
     var setIdx by remember { mutableIntStateOf(0) }
     var matchType by remember { mutableStateOf(MatchSheet.SHADOWS) }
     var picIdx by remember { mutableIntStateOf(-1) }
+    var puzzleType by remember { mutableStateOf(PuzzleSheet.MAZE) }
     var file by remember { mutableStateOf<File?>(null) }
     var preview by remember { mutableStateOf<ImageBitmap?>(null) }
 
@@ -79,6 +84,7 @@ fun PrintScreen(s: AppState) {
         SheetKind.NUMBERS -> s.t(S.numbersSheet)
         SheetKind.COUNTING -> s.t(S.countingSheet)
         SheetKind.MATCHING -> s.t(S.matchingSheet)
+        SheetKind.PUZZLES -> s.t(S.puzzlesSheet)
         SheetKind.SHAPES -> s.t(S.shapesSheet)
         SheetKind.COLOURING -> s.t(S.colouringSheet)
     }
@@ -106,6 +112,13 @@ fun PrintScreen(s: AppState) {
                     }
                 }
             }
+            if (kind == SheetKind.PUZZLES) {
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    PuzzleSheet.entries.forEach { m ->
+                        Chip(s.t(m.label), puzzleType == m) { puzzleType = m; file = null; preview = null }
+                    }
+                }
+            }
             if (kind == SheetKind.COLOURING) {
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
                     Chip(s.t(S.allPictures), picIdx == -1) { picIdx = -1; file = null; preview = null }
@@ -118,7 +131,7 @@ fun PrintScreen(s: AppState) {
             BigButton("📄 " + s.t(S.makePdf), color = Color(0xFF00897B), modifier = Modifier.fillMaxWidth()) {
                 try {
                     val glyphs = sets[setIdx.coerceIn(0, sets.size - 1)].items
-                    val f = Pdf.make(ctx, kind, glyphs, c, matchType, picIdx)
+                    val f = Pdf.make(ctx, kind, glyphs, c, matchType, picIdx, puzzleType)
                     file = f
                     preview = Pdf.preview(f)
                 } catch (e: Exception) {
@@ -218,7 +231,7 @@ object Pdf {
         return pageNo
     }
 
-    fun make(ctx: Context, kind: SheetKind, letters: List<String>, child: Child, match: MatchSheet = MatchSheet.SHADOWS, picture: Int = -1): File {
+    fun make(ctx: Context, kind: SheetKind, letters: List<String>, child: Child, match: MatchSheet = MatchSheet.SHADOWS, picture: Int = -1, puzzle: PuzzleSheet = PuzzleSheet.MAZE): File {
         val l = child.lang
         val doc = PdfDocument()
         when (kind) {
@@ -228,6 +241,7 @@ object Pdf {
             SheetKind.SHAPES -> shapesPage(doc, child)
             SheetKind.COLOURING -> colouringPages(doc, child, picture)
             SheetKind.MATCHING -> matchingPages(doc, child, match)
+            SheetKind.PUZZLES -> puzzlePages(doc, child, puzzle)
         }
         val dir = File(ctx.cacheDir, "pdfs").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
@@ -384,6 +398,156 @@ object Pdf {
                 cv.drawCircle(rightX - 22f, top + cell / 2f, 6f, dotPaint)
             }
             doc.finishPage(page)
+        }
+    }
+
+    private fun puzzlePages(doc: PdfDocument, child: Child, type: PuzzleSheet) {
+        val l = child.lang
+        val instr = when (type) {
+            PuzzleSheet.MAZE -> S.pdfMazeInstr
+            PuzzleSheet.ODD -> S.pdfOddInstr
+            PuzzleSheet.PATTERN -> S.pdfPatternInstr
+            PuzzleSheet.MISSING -> S.pdfMissingInstr
+        }
+        for (pg in 1..2) {
+            val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, pg).create())
+            val cv = page.canvas
+            header(cv, S.puzzlesSheet.get(l) + " – " + type.label.get(l), instr.get(l), child)
+            when (type) {
+                PuzzleSheet.MAZE -> drawMaze(cv, child.age)
+                PuzzleSheet.ODD -> drawOddOneOut(cv)
+                PuzzleSheet.PATTERN -> drawPatterns(cv, child.age)
+                PuzzleSheet.MISSING -> drawMissing(cv, child.age)
+            }
+            doc.finishPage(page)
+        }
+    }
+
+    private fun drawMaze(cv: Canvas, age: Int) {
+        val (cols, rows) = when {
+            age <= 3 -> 5 to 6
+            age == 4 -> 7 to 9
+            age == 5 -> 9 to 11
+            else -> 11 to 14
+        }
+        val areaW = W - 2 * M
+        val areaH = BOTTOM - TOP - 70f
+        val cell = minOf(areaW / cols, areaH / rows)
+        val x0 = (W - cell * cols) / 2f
+        val y0 = TOP + 40f
+        val right = Array(rows) { BooleanArray(cols) { true } }
+        val bottom = Array(rows) { BooleanArray(cols) { true } }
+        val seen = Array(rows) { BooleanArray(cols) }
+        val stack = ArrayDeque<Pair<Int, Int>>()
+        stack.addLast(0 to 0); seen[0][0] = true
+        while (stack.isNotEmpty()) {
+            val (r, c) = stack.last()
+            val next = listOf(r - 1 to c, r + 1 to c, r to c - 1, r to c + 1)
+                .filter { (a, b) -> a in 0 until rows && b in 0 until cols && !seen[a][b] }
+            if (next.isEmpty()) { stack.removeLast(); continue }
+            val (a, b) = next.random()
+            when {
+                a == r + 1 -> bottom[r][c] = false
+                a == r - 1 -> bottom[a][b] = false
+                b == c + 1 -> right[r][c] = false
+                else -> right[a][b] = false
+            }
+            seen[a][b] = true
+            stack.addLast(a to b)
+        }
+        val wall = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF2B2B3C.toInt(); strokeWidth = 3f; strokeCap = Paint.Cap.ROUND
+        }
+        cv.drawLine(x0 + cell, y0, x0 + cols * cell, y0, wall)
+        cv.drawLine(x0, y0, x0, y0 + rows * cell, wall)
+        cv.drawLine(x0 + cols * cell, y0, x0 + cols * cell, y0 + rows * cell, wall)
+        cv.drawLine(x0, y0 + rows * cell, x0 + (cols - 1) * cell, y0 + rows * cell, wall)
+        for (r in 0 until rows) for (c in 0 until cols) {
+            val x = x0 + c * cell
+            val y = y0 + r * cell
+            if (right[r][c] && c < cols - 1) cv.drawLine(x + cell, y, x + cell, y + cell, wall)
+            if (bottom[r][c] && r < rows - 1) cv.drawLine(x, y + cell, x + cell, y + cell, wall)
+        }
+        val lbl = text(14f, true, 0xFF2E9E44.toInt())
+        cv.drawText("START ↓", x0, y0 - 10f, lbl)
+        val starSize = 34f
+        val sp = shapePath(ShapeKind.STAR, Size(starSize, starSize)).asAndroidPath()
+        cv.save(); cv.translate(x0 + (cols - 1) * cell + (cell - starSize) / 2f, y0 + rows * cell + 4f)
+        cv.drawPath(sp, outline(2.5f)); cv.restore()
+    }
+
+    private fun drawOddOneOut(cv: Canvas) {
+        val rows = 5
+        val rowH = (BOTTOM - TOP) / rows
+        val sz = minOf(rowH - 30f, 80f)
+        val gap = (W - 2 * M - 4 * sz) / 3f
+        val sep = Paint().apply { color = 0xFFDDDDDD.toInt(); strokeWidth = 1f }
+        for (r in 0 until rows) {
+            val kinds = ShapeKind.entries.shuffled()
+            val oddAt = (0..3).random()
+            val top = TOP + r * rowH + (rowH - sz) / 2f
+            for (i in 0 until 4) {
+                val k = if (i == oddAt) kinds[1] else kinds[0]
+                val p = shapePath(k, Size(sz, sz)).asAndroidPath()
+                cv.save(); cv.translate(M + i * (sz + gap), top); cv.drawPath(p, outline(2.5f)); cv.restore()
+            }
+            if (r < rows - 1) cv.drawLine(M, TOP + (r + 1) * rowH, W - M, TOP + (r + 1) * rowH, sep)
+        }
+    }
+
+    private fun drawPatterns(cv: Canvas, age: Int) {
+        val rows = 5
+        val rowH = (BOTTOM - TOP) / rows
+        val sz = 54f
+        val dash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 2f; color = 0xFF808080.toInt()
+            pathEffect = DashPathEffect(floatArrayOf(6f, 5f), 0f)
+        }
+        for (r in 0 until rows) {
+            val k = ShapeKind.entries.shuffled()
+            val type = if (age <= 3) r % 2 else r % 4
+            val unit = when (type) {
+                0 -> listOf(k[0], k[1])
+                1 -> listOf(k[0], k[0], k[1])
+                2 -> listOf(k[0], k[1], k[1])
+                else -> listOf(k[0], k[1], k[2])
+            }
+            val shown = 6
+            val top = TOP + r * rowH + (rowH - sz) / 2f
+            val step = (W - 2 * M - sz) / shown
+            for (i in 0 until shown) {
+                val p = shapePath(unit[i % unit.size], Size(sz, sz)).asAndroidPath()
+                cv.save(); cv.translate(M + i * step, top); cv.drawPath(p, outline(2.5f)); cv.restore()
+            }
+            cv.drawRoundRect(M + shown * step - 4f, top - 4f, M + shown * step + sz + 4f, top + sz + 4f, 8f, 8f, dash)
+        }
+    }
+
+    private fun drawMissing(cv: Canvas, age: Int) {
+        val rows = 8
+        val rowH = (BOTTOM - TOP) / rows
+        val box = minOf(rowH - 16f, 58f)
+        val count = 6
+        val gap = (W - 2 * M - count * box) / (count - 1)
+        val num = text(28f, true)
+        for (r in 0 until rows) {
+            val step = if (age >= 5 && r % 3 == 2) 2 else 1
+            val maxStart = when {
+                age <= 3 -> 1
+                age == 4 -> 5
+                else -> 14
+            }
+            val start = (1..maxStart).random()
+            val hidden = (1 until count).shuffled().take(if (age <= 3) 1 else 2).toSet()
+            val top = TOP + r * rowH + (rowH - box) / 2f
+            for (i in 0 until count) {
+                val x = M + i * (box + gap)
+                cv.drawRoundRect(x, top, x + box, top + box, 8f, 8f, outline(2f))
+                if (i !in hidden) {
+                    val str = "${start + i * step}"
+                    cv.drawText(str, x + (box - num.measureText(str)) / 2f, top + box / 2f + 10f, num)
+                }
+            }
         }
     }
 

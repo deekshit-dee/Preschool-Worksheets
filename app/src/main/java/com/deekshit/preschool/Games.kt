@@ -485,23 +485,52 @@ fun MatchingScreen(s: AppState) {
 @Composable
 fun ShapesScreen(s: AppState) {
     val palette = COLOURS.filter { it.color != Color.White && it.color != Color(0xFF212121) }
-    ChoiceGame(
-        s, Act.SHAPES, columns = 2,
-        makeRound = {
-            val kinds = ShapeKind.entries.shuffled().take(4)
-            val cols = palette.shuffled()
-            val opts = kinds.mapIndexed { i, k -> k to cols[i % cols.size].color }
-            val ans = opts.random()
-            Round(String.format(S.wherePrompt.get(s.lang), ans.first.label.get(s.lang)), opts, ans,
-                ans.first.label.get(s.lang) + ". " + s.t(S.great))
-        },
-        header = {},
-        option = { (kind, color) ->
-            Canvas(Modifier.fillMaxSize().padding(14.dp)) {
-                drawPath(shapePath(kind, size), color)
-            }
+    var solid by remember { mutableStateOf(false) }
+    val chips: @Composable () -> Unit = {
+        Row(Modifier.padding(horizontal = 8.dp)) {
+            Chip("🔺 " + s.t(S.flatShapes), !solid) { solid = false }
+            Chip("🧊 " + s.t(S.shapes3d), solid) { solid = true }
         }
-    )
+    }
+    key(solid) {
+        if (!solid) {
+            ChoiceGame(
+                s, Act.SHAPES, columns = 2,
+                makeRound = {
+                    val kinds = ShapeKind.entries.shuffled().take(4)
+                    val cols = palette.shuffled()
+                    val opts = kinds.mapIndexed { i, k -> k to cols[i % cols.size].color }
+                    val ans = opts.random()
+                    Round(String.format(S.wherePrompt.get(s.lang), ans.first.label.get(s.lang)), opts, ans,
+                        ans.first.label.get(s.lang) + ". " + s.t(S.great))
+                },
+                header = {},
+                option = { (kind, color) ->
+                    Canvas(Modifier.fillMaxSize().padding(14.dp)) {
+                        drawShadedPart(shapePath(kind, size), color, size.width)
+                    }
+                },
+                extra = chips
+            )
+        } else {
+            ChoiceGame(
+                s, Act.SHAPES, columns = 2,
+                makeRound = {
+                    val kinds = Solid.entries.shuffled().take(4)
+                    val cols = palette.shuffled()
+                    val opts = kinds.mapIndexed { i, k -> k to cols[i % cols.size].color }
+                    val ans = opts.random()
+                    Round(String.format(S.wherePrompt.get(s.lang), ans.first.label.get(s.lang)), opts, ans,
+                        ans.first.label.get(s.lang) + ". " + s.t(S.great))
+                },
+                header = {},
+                option = { (kind, color) ->
+                    Canvas(Modifier.fillMaxSize().padding(10.dp)) { drawSolid(kind, color) }
+                },
+                extra = chips
+            )
+        }
+    }
 }
 
 @Composable
@@ -596,21 +625,7 @@ fun ColouringScreen(s: AppState) {
                 ) {
                     val side = size.width
                     val t = if (playing) tAnim.value else 0f
-                    val paths = picture.parts.map { partPath(it, side) }
-                    val moves = picture.moves
-                    val bounds = moves.map { m -> groupBounds(paths, m.from, m.to) }
-                    paths.forEachIndexed { i, p ->
-                        val mi = if (playing) moves.indexOfFirst { i in it.from..it.to } else -1
-                        if (mi >= 0) {
-                            withTransform({ applyMove(moves[mi].kind, t, side, bounds[mi]) }) {
-                                drawPath(p, fills[i])
-                                drawPath(p, Ink, style = Stroke(width = 5f, join = StrokeJoin.Round))
-                            }
-                        } else {
-                            drawPath(p, fills[i])
-                            drawPath(p, Ink, style = Stroke(width = 5f, join = StrokeJoin.Round))
-                        }
-                    }
+                    drawPicture(picture, fills, side, playing, t)
                     if (playing) {
                         for (k in 0 until 18) {
                             val x = ((k * 0.137f + 0.05f) % 1f) * side

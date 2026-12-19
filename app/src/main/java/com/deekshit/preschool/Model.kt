@@ -145,6 +145,28 @@ object S {
     val shapesNames = L("Shapes & names", "ఆకారాలు & పేర్లు", "आकार और नाम")
     val numbersDots = L("Numbers & dots", "సంఖ్యలు & చుక్కలు", "संख्या और बिंदु")
     val allPictures = L("All pictures", "అన్ని బొమ్మలు", "सभी चित्र")
+    val puzzles = L("Brain puzzles", "మెదడు పజిల్స్", "दिमागी पहेलियाँ")
+    val jigsaw = L("Jigsaw", "జిగ్సా", "जिगसॉ")
+    val memory = L("Memory cards", "జ్ఞాపక కార్డులు", "याद के कार्ड")
+    val oddOne = L("Odd one out", "వేరుగా ఉన్నది", "अलग कौन")
+    val whatNext = L("What comes next?", "తర్వాత ఏది?", "आगे क्या?")
+    val missingNum = L("Missing number", "తప్పిపోయిన సంఖ్య", "छूटी संख्या")
+    val maze = L("Maze", "చిక్కుదారి", "भूलभुलैया")
+    val jigsawPrompt = L("Tap two pieces to swap them and fix the picture", "రెండు ముక్కలు నొక్కి మార్చి, బొమ్మను సరిచేయి", "दो टुकड़े दबाकर बदलो और चित्र ठीक करो")
+    val memoryPrompt = L("Turn the cards and find the pairs", "కార్డులు తిప్పి జతలను కనుగొను", "कार्ड पलटो और जोड़े ढूँढो")
+    val oddPrompt = L("Which one is different?", "ఏది వేరుగా ఉంది?", "कौन सा अलग है?")
+    val nextPrompt = L("What comes next?", "తర్వాత ఏది వస్తుంది?", "आगे क्या आएगा?")
+    val missingPrompt = L("Which number is missing?", "ఏ సంఖ్య తప్పిపోయింది?", "कौन सी संख्या छूट गई?")
+    val solved = L("Puzzle solved! Well done!", "పజిల్ పూర్తయింది! చాలా బాగుంది!", "पहेली हल हो गई! बहुत बढ़िया!")
+    val moves = L("Moves", "కదలికలు", "चालें")
+    val newPuzzle = L("New puzzle", "కొత్త పజిల్", "नई पहेली")
+    val shapes3d = L("3D shapes", "3D ఆకారాలు", "3D आकार")
+    val flatShapes = L("Flat shapes", "సమతల ఆకారాలు", "सपाट आकार")
+    val puzzlesSheet = L("Brain puzzles", "మెదడు పజిల్స్", "दिमागी पहेलियाँ")
+    val pdfMazeInstr = L("Find the way from START to the star.", "START నుండి నక్షత్రం వరకు దారి కనుగొను.", "START से तारे तक रास्ता ढूँढो।")
+    val pdfOddInstr = L("Circle the one that is different.", "వేరుగా ఉన్నదానికి సున్నా చుట్టు.", "जो अलग है उस पर गोला बनाओ।")
+    val pdfPatternInstr = L("Draw what comes next in the box.", "తర్వాత వచ్చేది పెట్టెలో గీయి.", "आगे आने वाला डिब्बे में बनाओ।")
+    val pdfMissingInstr = L("Write the missing numbers.", "తప్పిపోయిన సంఖ్యలు రాయి.", "छूटी संख्याएँ लिखो।")
     val colourAgain = L("Colour again", "మళ్ళీ రంగు వేయి", "फिर से रंग भरो")
     val clearAll = L("Start again", "మళ్ళీ మొదలుపెట్టు", "फिर से शुरू")
 
@@ -164,7 +186,8 @@ enum class Act(val key: String, val emoji: String, val color: Long) {
     MATCHING("matching", "🧩", 0xFFD9F2C7),
     SHAPES("shapes", "🔺", 0xFFE6D6FF),
     COLOURS("colours", "🎨", 0xFFFFF1A8),
-    COLOURING("colouring", "🖍️", 0xFFC8F1EE);
+    COLOURING("colouring", "🖍️", 0xFFC8F1EE),
+    PUZZLES("puzzles", "🧠", 0xFFFFD1E8);
 
     val title: L
         get() = when (this) {
@@ -175,6 +198,7 @@ enum class Act(val key: String, val emoji: String, val color: Long) {
             SHAPES -> S.shapes
             COLOURS -> S.colours
             COLOURING -> S.colouring
+            PUZZLES -> S.puzzles
         }
 
     val tip: L
@@ -213,6 +237,11 @@ enum class Act(val key: String, val emoji: String, val color: Long) {
                 "Colouring builds the finger grip needed for writing. Let your child choose the colours freely.",
                 "రంగులు వేయడం రాయడానికి కావలసిన వేళ్ల పట్టును పెంచుతుంది. రంగులు వాళ్ళనే ఎంచుకోనివ్వండి.",
                 "रंग भरने से लिखने के लिए उँगलियों की पकड़ मज़बूत होती है। रंग बच्चे को खुद चुनने दें।"
+            )
+            PUZZLES -> L(
+                "Puzzles build memory, attention and problem-solving. Let your child try first, and give a small hint only when they get stuck.",
+                "పజిల్స్ జ్ఞాపకశక్తి, శ్రద్ధ, ఆలోచనా శక్తిని పెంచుతాయి. ముందు పిల్లలనే ప్రయత్నించనివ్వండి; ఇరుక్కుపోయినప్పుడే చిన్న సూచన ఇవ్వండి.",
+                "पहेलियाँ याददाश्त, ध्यान और सोचने की क्षमता बढ़ाती हैं। पहले बच्चे को खुद कोशिश करने दें; अटकने पर ही छोटा संकेत दें।"
             )
         }
 

@@ -104,6 +104,7 @@ fun App(s: AppState) {
                     Act.SHAPES -> ShapesScreen(s)
                     Act.COLOURS -> ColoursScreen(s)
                     Act.COLOURING -> ColouringScreen(s)
+                    Act.PUZZLES -> PuzzlesScreen(s)
                 }
             }
         }
