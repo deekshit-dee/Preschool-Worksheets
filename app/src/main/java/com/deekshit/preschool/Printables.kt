@@ -59,7 +59,7 @@ import java.io.FileOutputStream
 enum class SheetKind { LETTERS, NUMBERS, COUNTING, MATCHING, PUZZLES, SHAPES, COLOURING }
 
 enum class PuzzleSheet(val label: L) {
-    MAZE(S.maze), ODD(S.oddOne), PATTERN(S.whatNext), MISSING(S.missingNum)
+    MAZE(S.maze), SPOT(S.spotDiff), ODD(S.oddOne), PATTERN(S.whatNext), MISSING(S.missingNum)
 }
 
 enum class MatchSheet(val label: L) {
@@ -401,40 +401,108 @@ object Pdf {
         }
     }
 
+    // ------------------------------------------------------------ Brain puzzle sheets
+    // Each type: 2 puzzle pages, then 2 answer-key pages for parents.
+    // Thick black outlines and no colour fills, so they print well in black and white.
+
+    private class MazeData(val cols: Int, val rows: Int, val right: Array<BooleanArray>, val bottom: Array<BooleanArray>)
+    private class OddData(val rows: List<Pair<List<ShapeKind>, Int>>)
+    private class PatternData(val rows: List<Pair<List<ShapeKind>, ShapeKind>>)
+    private class MissingData(val rows: List<Pair<List<Int>, Set<Int>>>)
+    private class Added(val kind: ShapeKind, val x: Float, val y: Float, val size: Float)
+    private class SpotData(val pic: Picture, val removed: Set<Int>, val added: List<Added>) {
+        val count: Int get() = removed.size + added.size
+    }
+
+    private const val THICK = 4.5f
+
     private fun puzzlePages(doc: PdfDocument, child: Child, type: PuzzleSheet) {
         val l = child.lang
-        val instr = when (type) {
-            PuzzleSheet.MAZE -> S.pdfMazeInstr
-            PuzzleSheet.ODD -> S.pdfOddInstr
-            PuzzleSheet.PATTERN -> S.pdfPatternInstr
-            PuzzleSheet.MISSING -> S.pdfMissingInstr
-        }
-        for (pg in 1..2) {
-            val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, pg).create())
-            val cv = page.canvas
-            header(cv, S.puzzlesSheet.get(l) + " – " + type.label.get(l), instr.get(l), child)
+        val age = child.age
+        val title = S.puzzlesSheet.get(l) + " – " + type.label.get(l)
+        val data: List<Any> = List(2) {
             when (type) {
-                PuzzleSheet.MAZE -> drawMaze(cv, child.age)
-                PuzzleSheet.ODD -> drawOddOneOut(cv)
-                PuzzleSheet.PATTERN -> drawPatterns(cv, child.age)
-                PuzzleSheet.MISSING -> drawMissing(cv, child.age)
+                PuzzleSheet.MAZE -> makeMaze(age)
+                PuzzleSheet.SPOT -> makeSpot(age)
+                PuzzleSheet.ODD -> OddData(List(5) {
+                    val k = ShapeKind.entries.shuffled()
+                    val odd = (0..3).random()
+                    List(4) { i -> if (i == odd) k[1] else k[0] } to odd
+                })
+                PuzzleSheet.PATTERN -> PatternData(List(5) { r ->
+                    val k = ShapeKind.entries.shuffled()
+                    val unit = when (if (age <= 3) r % 2 else r % 4) {
+                        0 -> listOf(k[0], k[1])
+                        1 -> listOf(k[0], k[0], k[1])
+                        2 -> listOf(k[0], k[1], k[1])
+                        else -> listOf(k[0], k[1], k[2])
+                    }
+                    List(6) { unit[it % unit.size] } to unit[6 % unit.size]
+                })
+                PuzzleSheet.MISSING -> MissingData(List(7) { r ->
+                    val step = if (age >= 5 && r % 3 == 2) 2 else 1
+                    val maxStart = when {
+                        age <= 3 -> 1
+                        age == 4 -> 5
+                        else -> 14
+                    }
+                    val start = (1..maxStart).random()
+                    List(6) { start + it * step } to (1 until 6).shuffled().take(if (age <= 3) 1 else 2).toSet()
+                })
             }
+        }
+        var pageNo = 1
+        data.forEach { d ->
+            val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, pageNo++).create())
+            val instr = when (type) {
+                PuzzleSheet.MAZE -> S.pdfMazeInstr.get(l)
+                PuzzleSheet.SPOT -> String.format(S.pdfSpotInstr.get(l), (d as SpotData).count)
+                PuzzleSheet.ODD -> S.pdfOddInstr.get(l)
+                PuzzleSheet.PATTERN -> S.pdfPatternInstr.get(l)
+                PuzzleSheet.MISSING -> S.pdfMissingInstr.get(l)
+            }
+            header(page.canvas, title, instr, child)
+            drawPuzzle(page.canvas, d, answers = false)
+            doc.finishPage(page)
+        }
+        data.forEachIndexed { i, d ->
+            val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, pageNo++).create())
+            header(page.canvas, S.answerKey.get(l) + " – ${i + 1}", title, child)
+            drawPuzzle(page.canvas, d, answers = true)
             doc.finishPage(page)
         }
     }
 
-    private fun drawMaze(cv: Canvas, age: Int) {
+    private fun drawPuzzle(cv: Canvas, d: Any, answers: Boolean) {
+        when (d) {
+            is MazeData -> drawMaze(cv, d, answers)
+            is SpotData -> drawSpot(cv, d, answers)
+            is OddData -> drawOdd(cv, d, answers)
+            is PatternData -> drawPattern(cv, d, answers)
+            is MissingData -> drawMissing(cv, d, answers)
+        }
+    }
+
+    /** Thick dashed ring used to mark answers (prints fine in black and white). */
+    private fun answerRing() = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = 3.5f; color = 0xFF111111.toInt()
+        pathEffect = DashPathEffect(floatArrayOf(9f, 6f), 0f)
+    }
+
+    private fun drawShapeAt(cv: Canvas, k: ShapeKind, x: Float, y: Float, sz: Float, paint: Paint = outline(THICK)) {
+        val p = shapePath(k, Size(sz, sz)).asAndroidPath()
+        cv.save(); cv.translate(x, y); cv.drawPath(p, paint); cv.restore()
+    }
+
+    // ---- Maze
+
+    private fun makeMaze(age: Int): MazeData {
         val (cols, rows) = when {
             age <= 3 -> 5 to 6
             age == 4 -> 7 to 9
             age == 5 -> 9 to 11
             else -> 11 to 14
         }
-        val areaW = W - 2 * M
-        val areaH = BOTTOM - TOP - 70f
-        val cell = minOf(areaW / cols, areaH / rows)
-        val x0 = (W - cell * cols) / 2f
-        val y0 = TOP + 40f
         val right = Array(rows) { BooleanArray(cols) { true } }
         val bottom = Array(rows) { BooleanArray(cols) { true } }
         val seen = Array(rows) { BooleanArray(cols) }
@@ -455,97 +523,207 @@ object Pdf {
             seen[a][b] = true
             stack.addLast(a to b)
         }
-        val wall = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF2B2B3C.toInt(); strokeWidth = 3f; strokeCap = Paint.Cap.ROUND
-        }
-        cv.drawLine(x0 + cell, y0, x0 + cols * cell, y0, wall)
-        cv.drawLine(x0, y0, x0, y0 + rows * cell, wall)
-        cv.drawLine(x0 + cols * cell, y0, x0 + cols * cell, y0 + rows * cell, wall)
-        cv.drawLine(x0, y0 + rows * cell, x0 + (cols - 1) * cell, y0 + rows * cell, wall)
-        for (r in 0 until rows) for (c in 0 until cols) {
-            val x = x0 + c * cell
-            val y = y0 + r * cell
-            if (right[r][c] && c < cols - 1) cv.drawLine(x + cell, y, x + cell, y + cell, wall)
-            if (bottom[r][c] && r < rows - 1) cv.drawLine(x, y + cell, x + cell, y + cell, wall)
-        }
-        val lbl = text(14f, true, 0xFF2E9E44.toInt())
-        cv.drawText("START ↓", x0, y0 - 10f, lbl)
-        val starSize = 34f
-        val sp = shapePath(ShapeKind.STAR, Size(starSize, starSize)).asAndroidPath()
-        cv.save(); cv.translate(x0 + (cols - 1) * cell + (cell - starSize) / 2f, y0 + rows * cell + 4f)
-        cv.drawPath(sp, outline(2.5f)); cv.restore()
+        return MazeData(cols, rows, right, bottom)
     }
 
-    private fun drawOddOneOut(cv: Canvas) {
-        val rows = 5
-        val rowH = (BOTTOM - TOP) / rows
-        val sz = minOf(rowH - 30f, 80f)
-        val gap = (W - 2 * M - 4 * sz) / 3f
-        val sep = Paint().apply { color = 0xFFDDDDDD.toInt(); strokeWidth = 1f }
-        for (r in 0 until rows) {
-            val kinds = ShapeKind.entries.shuffled()
-            val oddAt = (0..3).random()
-            val top = TOP + r * rowH + (rowH - sz) / 2f
-            for (i in 0 until 4) {
-                val k = if (i == oddAt) kinds[1] else kinds[0]
-                val p = shapePath(k, Size(sz, sz)).asAndroidPath()
-                cv.save(); cv.translate(M + i * (sz + gap), top); cv.drawPath(p, outline(2.5f)); cv.restore()
+    private fun mazeSolution(m: MazeData): List<Pair<Int, Int>> {
+        val prev = HashMap<Pair<Int, Int>, Pair<Int, Int>>()
+        val q = ArrayDeque<Pair<Int, Int>>()
+        val start = 0 to 0
+        val goal = (m.rows - 1) to (m.cols - 1)
+        q.addLast(start); prev[start] = start
+        while (q.isNotEmpty()) {
+            val cur = q.removeFirst()
+            if (cur == goal) break
+            val (r, c) = cur
+            val nb = mutableListOf<Pair<Int, Int>>()
+            if (c < m.cols - 1 && !m.right[r][c]) nb.add(r to c + 1)
+            if (c > 0 && !m.right[r][c - 1]) nb.add(r to c - 1)
+            if (r < m.rows - 1 && !m.bottom[r][c]) nb.add(r + 1 to c)
+            if (r > 0 && !m.bottom[r - 1][c]) nb.add(r - 1 to c)
+            nb.forEach { if (it !in prev) { prev[it] = cur; q.addLast(it) } }
+        }
+        val path = mutableListOf(goal)
+        var cur = goal
+        while (cur != start) { cur = prev[cur] ?: break; path.add(cur) }
+        return path.reversed()
+    }
+
+    private fun drawMaze(cv: Canvas, m: MazeData, answers: Boolean) {
+        val areaW = W - 2 * M
+        val areaH = BOTTOM - TOP - 80f
+        val cell = minOf(areaW / m.cols, areaH / m.rows)
+        val x0 = (W - cell * m.cols) / 2f
+        val y0 = TOP + 42f
+        if (answers) {
+            val sol = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE; strokeWidth = cell * 0.28f; color = 0xFF9E9E9E.toInt()
+                strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
             }
+            val path = android.graphics.Path()
+            path.moveTo(x0 + cell / 2f, y0 - cell * 0.3f)
+            mazeSolution(m).forEach { (r, c) -> path.lineTo(x0 + c * cell + cell / 2f, y0 + r * cell + cell / 2f) }
+            path.lineTo(x0 + (m.cols - 0.5f) * cell, y0 + m.rows * cell + cell * 0.3f)
+            cv.drawPath(path, sol)
+        }
+        val wall = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF111111.toInt(); strokeWidth = 5f; strokeCap = Paint.Cap.ROUND
+        }
+        cv.drawLine(x0 + cell, y0, x0 + m.cols * cell, y0, wall)
+        cv.drawLine(x0, y0, x0, y0 + m.rows * cell, wall)
+        cv.drawLine(x0 + m.cols * cell, y0, x0 + m.cols * cell, y0 + m.rows * cell, wall)
+        cv.drawLine(x0, y0 + m.rows * cell, x0 + (m.cols - 1) * cell, y0 + m.rows * cell, wall)
+        for (r in 0 until m.rows) for (c in 0 until m.cols) {
+            val x = x0 + c * cell
+            val y = y0 + r * cell
+            if (m.right[r][c] && c < m.cols - 1) cv.drawLine(x + cell, y, x + cell, y + cell, wall)
+            if (m.bottom[r][c] && r < m.rows - 1) cv.drawLine(x, y + cell, x + cell, y + cell, wall)
+        }
+        cv.drawText("START ↓", x0, y0 - 12f, text(16f, true))
+        val star = 36f
+        drawShapeAt(cv, ShapeKind.STAR, x0 + (m.cols - 1) * cell + (cell - star) / 2f, y0 + m.rows * cell + 4f, star)
+    }
+
+    // ---- Spot the difference
+
+    private fun makeSpot(age: Int): SpotData {
+        val n = when {
+            age <= 3 -> 3
+            age == 4 -> 4
+            age == 5 -> 5
+            else -> 6
+        }
+        val unit = 1000f
+        var best: SpotData? = null
+        for (attempt in 0 until 12) {
+            val pic = PICTURES.random()
+            val paths = pic.parts.map { partPath(it, unit) }
+            val cands = pic.parts.indices.filter { i ->
+                val b = paths[i].getBounds()
+                i > 0 && b.width < unit * 0.6f && b.height < unit * 0.6f && b.width > unit * 0.04f && b.height > unit * 0.03f
+            }.shuffled()
+            val removeCount = minOf(cands.size, n - n / 2)
+            val removed = cands.take(removeCount).toSet()
+            val taken = removed.map { paths[it].getBounds().center }.toMutableList()
+            val added = mutableListOf<Added>()
+            var tries = 0
+            while (added.size < n - removeCount && tries < 200) {
+                tries++
+                val x = 0.08f + Math.random().toFloat() * 0.76f
+                val y = 0.08f + Math.random().toFloat() * 0.76f
+                val ctr = androidx.compose.ui.geometry.Offset((x + 0.04f) * unit, (y + 0.04f) * unit)
+                if (taken.any { (it - ctr).getDistance() < unit * 0.16f }) continue
+                val inPart = (1 until pic.parts.size).any { i -> paths[i].getBounds().contains(ctr) }
+                if (inPart && tries < 150) continue
+                added.add(Added(listOf(ShapeKind.STAR, ShapeKind.HEART, ShapeKind.CIRCLE, ShapeKind.TRIANGLE).random(), x, y, 0.08f))
+                taken.add(ctr)
+            }
+            val d = SpotData(pic, removed, added)
+            if (best == null || d.count > best.count) best = d
+            if (d.count >= n) break
+        }
+        return best!!
+    }
+
+    private fun drawSpotPicture(cv: Canvas, d: SpotData, x: Float, y: Float, side: Float, isB: Boolean) {
+        cv.save(); cv.translate(x, y)
+        val line = outline(3.5f)
+        d.pic.parts.forEachIndexed { i, part ->
+            if (isB && i in d.removed) return@forEachIndexed
+            cv.drawPath(partPath(part, side).asAndroidPath(), line)
+        }
+        if (isB) d.added.forEach { a ->
+            val p = shapePath(a.kind, Size(a.size * side, a.size * side)).asAndroidPath()
+            cv.save(); cv.translate(a.x * side, a.y * side); cv.drawPath(p, line); cv.restore()
+        }
+        cv.restore()
+    }
+
+    private fun drawSpot(cv: Canvas, d: SpotData, answers: Boolean) {
+        val side = 300f
+        val x = (W - side) / 2f
+        val yA = TOP + 4f
+        val yB = TOP + side + 30f
+        val big = text(30f, true)
+        cv.drawText("A", x - 40f, yA + 34f, big)
+        cv.drawText("B", x - 40f, yB + 34f, big)
+        drawSpotPicture(cv, d, x, yA, side, false)
+        drawSpotPicture(cv, d, x, yB, side, true)
+        if (answers) {
+            val ring = answerRing()
+            val num = text(16f, true)
+            var k = 1
+            d.removed.forEach { i ->
+                val b = partPath(d.pic.parts[i], side).getBounds()
+                val r = maxOf(b.width, b.height) / 2f + 10f
+                cv.drawCircle(x + b.center.x, yB + b.center.y, r, ring)
+                cv.drawText("${k++}", x + b.center.x + r, yB + b.center.y - r, num)
+            }
+            d.added.forEach { a ->
+                val cx = x + (a.x + a.size / 2f) * side
+                val cy = yB + (a.y + a.size / 2f) * side
+                val r = a.size * side / 2f + 12f
+                cv.drawCircle(cx, cy, r, ring)
+                cv.drawText("${k++}", cx + r, cy - r, num)
+            }
+        }
+    }
+
+    // ---- Odd one out
+
+    private fun drawOdd(cv: Canvas, d: OddData, answers: Boolean) {
+        val rows = d.rows.size
+        val rowH = (BOTTOM - TOP) / rows
+        val sz = minOf(rowH - 34f, 92f)
+        val gap = (W - 2 * M - 4 * sz) / 3f
+        val sep = Paint().apply { color = 0xFFBBBBBB.toInt(); strokeWidth = 1f }
+        d.rows.forEachIndexed { r, (kinds, odd) ->
+            val top = TOP + r * rowH + (rowH - sz) / 2f
+            kinds.forEachIndexed { i, k -> drawShapeAt(cv, k, M + i * (sz + gap), top, sz) }
+            if (answers) cv.drawCircle(M + odd * (sz + gap) + sz / 2f, top + sz / 2f, sz * 0.62f, answerRing())
             if (r < rows - 1) cv.drawLine(M, TOP + (r + 1) * rowH, W - M, TOP + (r + 1) * rowH, sep)
         }
     }
 
-    private fun drawPatterns(cv: Canvas, age: Int) {
-        val rows = 5
+    // ---- What comes next
+
+    private fun drawPattern(cv: Canvas, d: PatternData, answers: Boolean) {
+        val rows = d.rows.size
         val rowH = (BOTTOM - TOP) / rows
-        val sz = 54f
-        val dash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE; strokeWidth = 2f; color = 0xFF808080.toInt()
-            pathEffect = DashPathEffect(floatArrayOf(6f, 5f), 0f)
+        val sz = 62f
+        val box = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 3f; color = 0xFF111111.toInt()
+            pathEffect = DashPathEffect(floatArrayOf(8f, 6f), 0f)
         }
-        for (r in 0 until rows) {
-            val k = ShapeKind.entries.shuffled()
-            val type = if (age <= 3) r % 2 else r % 4
-            val unit = when (type) {
-                0 -> listOf(k[0], k[1])
-                1 -> listOf(k[0], k[0], k[1])
-                2 -> listOf(k[0], k[1], k[1])
-                else -> listOf(k[0], k[1], k[2])
-            }
-            val shown = 6
+        d.rows.forEachIndexed { r, (shown, ans) ->
             val top = TOP + r * rowH + (rowH - sz) / 2f
-            val step = (W - 2 * M - sz) / shown
-            for (i in 0 until shown) {
-                val p = shapePath(unit[i % unit.size], Size(sz, sz)).asAndroidPath()
-                cv.save(); cv.translate(M + i * step, top); cv.drawPath(p, outline(2.5f)); cv.restore()
-            }
-            cv.drawRoundRect(M + shown * step - 4f, top - 4f, M + shown * step + sz + 4f, top + sz + 4f, 8f, 8f, dash)
+            val step = (W - 2 * M - sz) / shown.size
+            shown.forEachIndexed { i, k -> drawShapeAt(cv, k, M + i * step, top, sz) }
+            val bx = M + shown.size * step
+            cv.drawRoundRect(bx - 6f, top - 6f, bx + sz + 6f, top + sz + 6f, 10f, 10f, box)
+            if (answers) drawShapeAt(cv, ans, bx, top, sz)
         }
     }
 
-    private fun drawMissing(cv: Canvas, age: Int) {
-        val rows = 8
+    // ---- Missing number
+
+    private fun drawMissing(cv: Canvas, d: MissingData, answers: Boolean) {
+        val rows = d.rows.size
         val rowH = (BOTTOM - TOP) / rows
-        val box = minOf(rowH - 16f, 58f)
+        val box = minOf(rowH - 18f, 66f)
         val count = 6
         val gap = (W - 2 * M - count * box) / (count - 1)
-        val num = text(28f, true)
-        for (r in 0 until rows) {
-            val step = if (age >= 5 && r % 3 == 2) 2 else 1
-            val maxStart = when {
-                age <= 3 -> 1
-                age == 4 -> 5
-                else -> 14
-            }
-            val start = (1..maxStart).random()
-            val hidden = (1 until count).shuffled().take(if (age <= 3) 1 else 2).toSet()
+        val num = text(32f, true)
+        val ansNum = text(32f, true).apply { isUnderlineText = true }
+        d.rows.forEachIndexed { r, (nums, hidden) ->
             val top = TOP + r * rowH + (rowH - box) / 2f
-            for (i in 0 until count) {
+            nums.forEachIndexed { i, v ->
                 val x = M + i * (box + gap)
-                cv.drawRoundRect(x, top, x + box, top + box, 8f, 8f, outline(2f))
-                if (i !in hidden) {
-                    val str = "${start + i * step}"
-                    cv.drawText(str, x + (box - num.measureText(str)) / 2f, top + box / 2f + 10f, num)
+                cv.drawRoundRect(x, top, x + box, top + box, 10f, 10f, outline(if (i in hidden) 4f else 2.5f))
+                if (i !in hidden || answers) {
+                    val str = "$v"
+                    val p = if (i in hidden) ansNum else num
+                    cv.drawText(str, x + (box - p.measureText(str)) / 2f, top + box / 2f + 11f, p)
                 }
             }
         }
