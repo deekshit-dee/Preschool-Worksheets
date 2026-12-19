@@ -135,7 +135,7 @@ enum class SortRule(val a: L, val b: L, val aIcon: String, val bIcon: String) {
 @Composable
 fun SortItGame(s: AppState) {
     val g = BrainGame.SORT_IT
-    val band = ageBand(s.current?.age ?: 4)
+    val band = s.band(Subject.THINKING)
     val count = when (band) {
         0 -> 4
         1 -> 6
@@ -219,7 +219,7 @@ fun SortItGame(s: AppState) {
 @Composable
 fun DragJigsawGame(s: AppState) {
     val g = BrainGame.JIGSAW
-    val band = ageBand(s.current?.age ?: 4)
+    val band = s.band(Subject.THINKING)
     var round by remember { mutableIntStateOf(0) }
     val (rows, cols) = remember(round) {
         when (band) {
@@ -389,7 +389,7 @@ private val MAZE_PAIRS = listOf("🐰" to "🥕", "🐶" to "🦴", "🐒" to "�
 @Composable
 fun FingerMazeGame(s: AppState) {
     val g = BrainGame.MAZE
-    val band = ageBand(s.current?.age ?: 4)
+    val band = s.band(Subject.THINKING)
     var round by remember { mutableIntStateOf(0) }
     val maze = remember(round) { makeMaze(band) }
     val samples = remember(round) { densify(maze.main) }
@@ -569,7 +569,7 @@ private fun DrawScope.drawScene(sc: SpotScene, changed: Boolean) {
 @Composable
 fun SpotGame(s: AppState) {
     val g = BrainGame.SPOT
-    val n = 3 + ageBand(s.current?.age ?: 4)
+    val n = 3 + s.band(Subject.THINKING)
     var round by remember { mutableIntStateOf(0) }
     val scene = remember(round) { makeScene(n) }
     val found = remember(round) { mutableStateListOf<Int>() }

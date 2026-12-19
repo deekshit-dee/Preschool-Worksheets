@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -102,6 +103,8 @@ fun App(s: AppState) {
                 Screen.Print -> PrintScreen(s)
                 Screen.Parent -> ParentScreen(s)
                 is Screen.Game -> GameScreen(s, sc.game)
+                is Screen.Learn -> LearnScreen(s, sc.topic, sc.start)
+                Screen.Curriculum -> CurriculumScreen(s)
                 is Screen.Play -> when (sc.act) {
                     Act.TRACE_LETTERS -> TracingScreen(s, numbers = false)
                     Act.TRACE_NUMBERS -> TracingScreen(s, numbers = true)
@@ -353,6 +356,47 @@ fun EditChildScreen(s: AppState, child: Child?) {
 
 @Composable
 fun HomeScreen(s: AppState) {
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            if (s.homeTab == 1) LearnTab(s) else PlayTab(s)
+        }
+        BottomBar(s)
+    }
+}
+
+@Composable
+fun BottomBar(s: AppState) {
+    Row(
+        Modifier.fillMaxWidth().shadow(10.dp).background(Color.White).padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        listOf(
+            Triple("🎮", S.play, 0), Triple("📖", S.learn, 1),
+            Triple("🖨️", S.printables, 2), Triple("👪", S.parents, 3),
+        ).forEach { (icon, label, i) ->
+            val selected = i == s.homeTab
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                    .background(if (selected) Color(0xFFE8E6FF) else Color.Transparent)
+                    .clickable {
+                        when (i) {
+                            0, 1 -> s.homeTab = i
+                            2 -> s.screen = Screen.Print
+                            else -> s.screen = Screen.Parent
+                        }
+                    }.padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(icon, fontSize = 24.sp)
+                Text(s.t(label), fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    color = if (selected) Indigo else Ink, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+fun PlayTab(s: AppState) {
     val c = s.current ?: run { s.screen = Screen.Profiles; return }
     s.tick
     val done = c.doneOn[dayKey()] ?: emptySet<String>()
@@ -386,6 +430,8 @@ fun HomeScreen(s: AppState) {
                     Text(if (a.key in done) "✅" else "⬜", fontSize = 22.sp)
                 }
             }
+            Spacer(Modifier.height(6.dp))
+            TodaysLearning(s)
             if (plan.all { it.key in done }) {
                 Text("🎉 " + s.t(S.planDone), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Good,
                     modifier = Modifier.padding(top = 6.dp))
@@ -415,14 +461,6 @@ fun HomeScreen(s: AppState) {
             }
         }
         Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigButton("🖨️ " + s.t(S.printables), color = Color(0xFF00897B), modifier = Modifier.weight(1f)) {
-                s.screen = Screen.Print
-            }
-            BigButton("👪 " + s.t(S.parents), color = Color(0xFF6D4C41), modifier = Modifier.weight(1f)) {
-                s.screen = Screen.Parent
-            }
-        }
     }
 }
 
@@ -465,6 +503,19 @@ fun ParentScreen(s: AppState) {
                         }
                     }
                 }
+            }
+            Spacer(Modifier.height(12.dp))
+            Card(color = Color(0xFFEDE7F6)) {
+                Text("📚 " + s.t(S.curriculum), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Subject.entries.forEach { sub ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text(sub.emoji + " " + s.t(sub.label), Modifier.weight(1f), fontSize = 14.sp)
+                        Text(LEVEL_NAMES[c.level(sub) - 1].get(s.lang) + if (sub.key in c.levels) " ✎" else "",
+                            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Indigo)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                BigButton("✎ " + s.t(S.changeCurriculum), modifier = Modifier.fillMaxWidth()) { s.screen = Screen.Curriculum }
             }
             Spacer(Modifier.height(12.dp))
             Card {

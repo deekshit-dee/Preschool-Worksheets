@@ -115,7 +115,7 @@ object S {
     val pdfCountInstr = L("Count and write the number in the box.", "లెక్కపెట్టి పెట్టెలో సంఖ్య రాయి.", "गिनो और डिब्बे में संख्या लिखो।")
     val pdfShapeInstr = L("Colour the shapes and say their names.", "ఆకారాలకు రంగులు వేసి, వాటి పేర్లు చెప్పు.", "आकारों में रंग भरो और उनके नाम बोलो।")
     val pdfColouringInstr = L("Colour the picture.", "బొమ్మకు రంగులు వేయి.", "चित्र में रंग भरो।")
-    val numbersSheet = L("Numbers 0–10", "అంకెలు 0–10", "अंक 0–10")
+    val numbersSheet = L("Numbers", "అంకెలు", "अंक")
     val countingSheet = L("Counting", "లెక్కపెట్టడం", "गिनती")
     val shapesSheet = L("Shapes", "ఆకారాలు", "आकार")
     val colouringSheet = L("Colouring pages", "రంగుల బొమ్మలు", "रंग भरने के चित्र")
@@ -215,6 +215,31 @@ object S {
     val firstSoundQ = L("%s. What does it start with?", "%s. ఇది ఏ అక్షరంతో మొదలవుతుంది?", "%s। यह किस अक्षर से शुरू होता है?")
     val startsWith = L("%s starts with %s.", "%s, %s తో మొదలవుతుంది.", "%s, %s से शुरू होता है।")
     val firstSoundShort = L("What does it start with?", "ఇది ఏ అక్షరంతో మొదలవుతుంది?", "यह किस अक्षर से शुरू होता है?")
+    val play = L("Play", "ఆడు", "खेलो")
+    val learn = L("Learn", "నేర్చుకో", "सीखो")
+    val numbersTopic = L("Numbers", "సంఖ్యలు", "संख्याएँ")
+    val englishAbc = L("English ABC", "ఇంగ్లీష్ ABC", "अंग्रेज़ी ABC")
+    val myLetters = L("Letters", "తెలుగు అక్షరాలు", "हिन्दी वर्णमाला")
+    val learnToday = L("Today's learning", "ఈరోజు నేర్చుకుందాం", "आज की सीख")
+    val iKnowIt = L("I know it!", "నాకు తెలుసు!", "मुझे आता है!")
+    val tensOnes = L("%d tens and %d ones", "%d పదులు, %d ఒకట్లు", "%d दहाई और %d इकाई")
+    val livesLand = L("It lives on land.", "ఇది నేల మీద ఉంటుంది.", "यह ज़मीन पर रहता है।")
+    val livesWater = L("It lives in water.", "ఇది నీటిలో ఉంటుంది.", "यह पानी में रहता है।")
+    val isBird = L("It is a bird. It has wings.", "ఇది పక్షి. దీనికి రెక్కలు ఉంటాయి.", "यह पक्षी है। इसके पंख होते हैं।")
+    val goesRoad = L("It goes on the road.", "ఇది రోడ్డు మీద వెళ్తుంది.", "यह सड़क पर चलता है।")
+    val goesRail = L("It goes on rails.", "ఇది పట్టాల మీద వెళ్తుంది.", "यह पटरी पर चलती है।")
+    val goesAir = L("It flies in the sky.", "ఇది ఆకాశంలో ఎగురుతుంది.", "यह आसमान में उड़ता है।")
+    val goesWater = L("It sails on water.", "ఇది నీటి మీద వెళ్తుంది.", "यह पानी पर चलता है।")
+    val curriculum = L("Curriculum", "పాఠ్య ప్రణాళిక", "पाठ्यक्रम")
+    val changeCurriculum = L("Change curriculum", "పాఠ్య ప్రణాళిక మార్చండి", "पाठ्यक्रम बदलें")
+    val curriculumNote = L(
+        "Levels start from your child's age. If a subject feels too easy or too hard, move it up or down. Games, learning cards and worksheets all follow these levels.",
+        "స్థాయిలు మీ పిల్లల వయస్సు నుండి మొదలవుతాయి. ఏదైనా విషయం మరీ సులభంగా లేదా కష్టంగా అనిపిస్తే, స్థాయిని పెంచండి లేదా తగ్గించండి. ఆటలు, నేర్చుకునే కార్డులు, వర్క్‌షీట్లు అన్నీ ఈ స్థాయిలనే అనుసరిస్తాయి.",
+        "स्तर आपके बच्चे की उम्र से शुरू होते हैं। अगर कोई विषय बहुत आसान या कठिन लगे, तो स्तर बढ़ाएँ या घटाएँ। खेल, सीखने के कार्ड और वर्कशीट सभी इन्हीं स्तरों का पालन करते हैं।"
+    )
+    val autoAge = L("By age", "వయస్సు ప్రకారం", "उम्र के अनुसार")
+    val recommendedFor = L("Recommended for age %d: %s", "%d ఏళ్ళ వయస్సుకు సూచించినది: %s", "%d साल की उम्र के लिए सुझाव: %s")
+    val resetAll = L("Reset all to age", "అన్నీ వయస్సు ప్రకారం చేయి", "सब उम्र के अनुसार करें")
     val countAll = L("How many in all?", "మొత్తం ఎన్ని?", "कुल कितने?")
     val flyAway = L("%d birds fly away. How many are left?", "%d పక్షులు ఎగిరిపోయాయి. ఎన్ని మిగిలాయి?", "%d चिड़ियाँ उड़ गईं। कितनी बचीं?")
     val agesFivePlus = L("For ages 5 and up", "5 ఏళ్ళు, ఆ పైబడిన వారికి", "5 साल और बड़े बच्चों के लिए")
@@ -346,6 +371,10 @@ class Child(
     val doneOn: MutableMap<String, MutableSet<String>> = mutableMapOf(),
     var photo: String? = null,
     var bg: Int = 0,
+    /** Parent-chosen curriculum level per subject (missing = follow age). */
+    val levels: MutableMap<String, Int> = mutableMapOf(),
+    /** Learn tab: card ids the child has learned, per topic. */
+    val learned: MutableMap<String, MutableSet<String>> = mutableMapOf(),
 ) {
     val totalStars: Int get() = stars.filterKeys { !it.startsWith("g_") }.values.sum()
 }
@@ -389,6 +418,10 @@ object Store {
         o.put("doneOn", d)
         o.put("photo", c.photo ?: "")
         o.put("bg", c.bg)
+        o.put("levels", JSONObject(c.levels as Map<*, *>))
+        val ln = JSONObject()
+        c.learned.forEach { (k, v) -> ln.put(k, JSONArray(v.toList())) }
+        o.put("learned", ln)
         return o
     }
 
@@ -396,6 +429,16 @@ object Store {
         val m = mutableMapOf<String, Int>()
         o ?: return m
         o.keys().forEach { k -> m[k] = o.optInt(k) }
+        return m
+    }
+
+    private fun setMap(o: JSONObject?): MutableMap<String, MutableSet<String>> {
+        val m = mutableMapOf<String, MutableSet<String>>()
+        o ?: return m
+        o.keys().forEach { k ->
+            val a = o.getJSONArray(k)
+            m[k] = MutableList(a.length()) { a.getString(it) }.toMutableSet()
+        }
         return m
     }
 
@@ -418,6 +461,8 @@ object Store {
             doneOn = done,
             photo = o.optString("photo").ifEmpty { null },
             bg = o.optInt("bg", 0),
+            levels = intMap(o.optJSONObject("levels")),
+            learned = setMap(o.optJSONObject("learned")),
         )
     }
 }
@@ -459,6 +504,8 @@ sealed class Screen {
     data object Print : Screen()
     data object Parent : Screen()
     data class Game(val game: BrainGame) : Screen()
+    data class Learn(val topic: LearnTopic, val start: Int = -1) : Screen()
+    data object Curriculum : Screen()
 }
 
 class AppState(private val ctx: Context, val speaker: Speaker) {
@@ -466,6 +513,8 @@ class AppState(private val ctx: Context, val speaker: Speaker) {
     var current by mutableStateOf<Child?>(null)
     var screen by mutableStateOf<Screen>(Screen.Profiles)
     var tick by mutableIntStateOf(0)
+    /** Home screen tab: 0 = Play, 1 = Learn. */
+    var homeTab by mutableIntStateOf(0)
 
     // In-app update
     var update by mutableStateOf<Updater.Info?>(null)
@@ -486,6 +535,8 @@ class AppState(private val ctx: Context, val speaker: Speaker) {
     fun back() {
         screen = when (screen) {
             is Screen.Game -> Screen.Play(Act.PUZZLES)
+            is Screen.Learn -> { homeTab = 1; Screen.Home }
+            Screen.Curriculum -> Screen.Parent
             is Screen.Play, Screen.Print, Screen.Parent -> Screen.Home
             else -> Screen.Profiles
         }

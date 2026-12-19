@@ -91,11 +91,12 @@ val TE_CONS = "క ఖ గ ఘ ఙ చ ఛ జ ఝ ఞ ట ఠ డ ఢ ణ త �
 val HI_VOWELS = "अ आ इ ई उ ऊ ऋ ए ऐ ओ औ अं अः".split(" ")
 val HI_CONS = "क ख ग घ ङ च छ ज झ ञ ट ठ ड ढ ण त थ द ध न प फ ब भ म य र ल व श ष स ह क्ष त्र ज्ञ".split(" ")
 
-fun letterSets(lang: Lang): List<GlyphSet> {
-    val en = listOf(GlyphSet("A B C", EN_CAPS), GlyphSet("a b c", EN_SMALL))
+/** Letter sets for tracing at a letters level: capitals + vowels first, small letters and consonants from UKG. */
+fun letterSets(lang: Lang, level: Int = 4): List<GlyphSet> {
+    val en = if (level >= 3) listOf(GlyphSet("A B C", EN_CAPS), GlyphSet("a b c", EN_SMALL)) else listOf(GlyphSet("A B C", EN_CAPS))
     return when (lang) {
-        Lang.TE -> listOf(GlyphSet("అ ఆ ఇ", TE_VOWELS), GlyphSet("క ఖ గ", TE_CONS)) + en
-        Lang.HI -> listOf(GlyphSet("अ आ इ", HI_VOWELS), GlyphSet("क ख ग", HI_CONS)) + en
+        Lang.TE -> listOf(GlyphSet("అ ఆ ఇ", TE_VOWELS)) + (if (level >= 3) listOf(GlyphSet("క ఖ గ", TE_CONS)) else emptyList()) + en
+        Lang.HI -> listOf(GlyphSet("अ आ इ", HI_VOWELS)) + (if (level >= 3) listOf(GlyphSet("क ख ग", HI_CONS)) else emptyList()) + en
         Lang.EN -> en
     }
 }
@@ -171,7 +172,7 @@ fun scoreTrace(glyph: String, w: Int, h: Int, strokes: List<List<Offset>>, strok
 @Composable
 fun TracingScreen(s: AppState, numbers: Boolean) {
     val act = if (numbers) Act.TRACE_NUMBERS else Act.TRACE_LETTERS
-    val sets = if (numbers) listOf(GlyphSet("0 – 10", NUMBERS)) else letterSets(s.lang)
+    val sets = if (numbers) numberSets(s.lvl(Subject.NUMBERS)) else letterSets(s.lang, s.lvl(Subject.LETTERS))
     var setIdx by remember { mutableIntStateOf(0) }
     val set = sets[setIdx.coerceIn(0, sets.size - 1)]
     var idx by remember(setIdx) { mutableIntStateOf(0) }
@@ -352,12 +353,7 @@ fun <T> ChoiceGame(
 
 @Composable
 fun CountingScreen(s: AppState) {
-    val age = s.current?.age ?: 4
-    val maxN = when {
-        age <= 3 -> 5
-        age == 4 -> 10
-        else -> 15
-    }
+    val maxN = maxCount(s.lvl(Subject.NUMBERS))
     val emoji = remember { arrayOf(EMOJIS.random()) }
     ChoiceGame(
         s, Act.COUNTING, columns = 3,
@@ -374,7 +370,7 @@ fun CountingScreen(s: AppState) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 List(r.answer) { emoji[0] }.chunked(5).forEach { row ->
-                    Row { row.forEach { Text(it, fontSize = 40.sp, modifier = Modifier.padding(4.dp)) } }
+                    Row { row.forEach { Text(it, fontSize = if (r.answer > 10) 32.sp else 40.sp, modifier = Modifier.padding(4.dp)) } }
                 }
             }
         },
@@ -396,8 +392,7 @@ fun Modifier.silhouette(): Modifier = this
 
 @Composable
 fun MatchingScreen(s: AppState) {
-    val age = s.current?.age ?: 4
-    val count = if (age <= 3) 4 else 6
+    val count = if (s.lvl(Subject.THINKING) <= 2) 4 else 6
     val cols = if (count == 4) 2 else 3
     var mode by remember { mutableStateOf(MatchMode.SAME) }
     val modeChips: @Composable () -> Unit = {
@@ -436,7 +431,7 @@ fun MatchingScreen(s: AppState) {
                 extra = modeChips
             )
             MatchMode.COUNT -> {
-                val maxN = if (age <= 3) 5 else 10
+                val maxN = minOf(10, maxCount(s.lvl(Subject.NUMBERS)))
                 val emoji = remember { arrayOf(EMOJIS.random()) }
                 ChoiceGame(
                     s, Act.MATCHING, 2,
@@ -503,7 +498,7 @@ fun ShapesScreen(s: AppState) {
     val chips: @Composable () -> Unit = {
         Row(Modifier.padding(horizontal = 8.dp)) {
             Chip("🔺 " + s.t(S.flatShapes), !solid) { solid = false }
-            Chip("🧊 " + s.t(S.shapes3d), solid) { solid = true }
+            if (s.lvl(Subject.SHAPES) >= 3) Chip("🧊 " + s.t(S.shapes3d), solid) { solid = true }
         }
     }
     key(solid) {
@@ -511,7 +506,7 @@ fun ShapesScreen(s: AppState) {
             ChoiceGame(
                 s, Act.SHAPES, columns = 2,
                 makeRound = {
-                    val kinds = ShapeKind.entries.shuffled().take(4)
+                    val kinds = shapesFor(s.lvl(Subject.SHAPES)).shuffled().take(4)
                     val cols = palette.shuffled()
                     val opts = kinds.mapIndexed { i, k -> k to cols[i % cols.size].color }
                     val ans = opts.random()
@@ -552,7 +547,7 @@ fun ColoursScreen(s: AppState) {
     ChoiceGame(
         s, Act.COLOURS, columns = 2,
         makeRound = {
-            val opts = COLOURS.shuffled().take(4)
+            val opts = coloursFor(s.lvl(Subject.SHAPES)).shuffled().take(4)
             val ans = opts.random()
             Round(String.format(S.wherePrompt.get(s.lang), ans.label.get(s.lang)), opts, ans,
                 ans.label.get(s.lang) + ". " + s.t(S.great))

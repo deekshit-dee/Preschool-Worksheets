@@ -71,7 +71,7 @@ fun PrintScreen(s: AppState) {
     val ctx = LocalContext.current
     val c = s.current ?: return
     var kind by remember { mutableStateOf(SheetKind.LETTERS) }
-    val sets = letterSets(c.lang)
+    val sets = letterSets(c.lang, c.level(Subject.LETTERS))
     var setIdx by remember { mutableIntStateOf(0) }
     var matchType by remember { mutableStateOf(MatchSheet.SHADOWS) }
     var picIdx by remember { mutableIntStateOf(-1) }
@@ -236,7 +236,7 @@ object Pdf {
         val doc = PdfDocument()
         when (kind) {
             SheetKind.LETTERS -> traceRows(doc, letters, 8, S.traceLetters.get(l), S.pdfTraceInstr.get(l), child, 1)
-            SheetKind.NUMBERS -> traceRows(doc, NUMBERS, 11, S.traceNumbers.get(l), S.pdfNumberInstr.get(l), child, 1)
+            SheetKind.NUMBERS -> traceRows(doc, (0..maxNumber(child.level(Subject.NUMBERS))).map { it.toString() }, 11, S.traceNumbers.get(l), S.pdfNumberInstr.get(l), child, 1)
             SheetKind.COUNTING -> countingPages(doc, child)
             SheetKind.SHAPES -> shapesPage(doc, child)
             SheetKind.COLOURING -> colouringPages(doc, child, picture)
@@ -258,7 +258,7 @@ object Pdf {
 
     private fun countingPages(doc: PdfDocument, child: Child) {
         val l = child.lang
-        val maxN = if (child.age <= 3) 5 else 10
+        val maxN = minOf(10, maxCount(child.level(Subject.NUMBERS)))
         val kinds = listOf(ShapeKind.CIRCLE, ShapeKind.STAR, ShapeKind.HEART, ShapeKind.TRIANGLE, ShapeKind.SQUARE)
         for (pg in 1..2) {
             val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, pg).create())
@@ -329,7 +329,7 @@ object Pdf {
     private fun matchingPages(doc: PdfDocument, child: Child, type: MatchSheet) {
         val l = child.lang
         val rows = if (type == MatchSheet.LETTERS) 6 else 5
-        val maxN = if (child.age <= 3) 5 else 10
+        val maxN = minOf(10, maxCount(child.level(Subject.NUMBERS)))
         val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF2B2B3C.toInt() }
         val black = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF263238.toInt() }
         val big = text(46f, true)
@@ -418,7 +418,7 @@ object Pdf {
 
     private fun puzzlePages(doc: PdfDocument, child: Child, type: PuzzleSheet) {
         val l = child.lang
-        val age = child.age
+        val age = child.level(Subject.THINKING) + 2
         val title = S.puzzlesSheet.get(l) + " – " + type.label.get(l)
         val data: List<Any> = List(2) {
             when (type) {

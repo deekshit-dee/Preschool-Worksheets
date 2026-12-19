@@ -166,13 +166,17 @@ fun StarsRow(n: Int, max: Int = 3) {
 @Composable
 fun MemoryMatchGame(s: AppState) {
     val g = BrainGame.MEMORY_MATCH
-    val band = ageBand(s.current?.age ?: 4)
-    val pairs = when (band) {
-        0 -> 2
-        1 -> 4
+    val pairs = when (s.lvl(Subject.THINKING)) {
+        1 -> 2
+        2 -> 3
+        3 -> 4
         else -> 6
     }
-    val cols = if (pairs == 2) 2 else 4
+    val cols = when (pairs) {
+        2 -> 2
+        3 -> 3
+        else -> 4
+    }
     var round by remember { mutableIntStateOf(0) }
     val setIdx = remember(round) { (0..2).random() }
     val setLabel = listOf(S.setAnimals, S.setFruits, S.setVehicles)[setIdx]
@@ -267,7 +271,7 @@ private enum class MissPhase { SHOW, COVER, ASK }
 @Composable
 fun WhatsMissingGame(s: AppState) {
     val g = BrainGame.WHATS_MISSING
-    val count = 3 + ageBand(s.current?.age ?: 4)
+    val count = 3 + s.band(Subject.THINKING)
     var round by remember { mutableIntStateOf(0) }
     val pool = remember { ITEMS.filter { it.cat != Cat.OTHER } }
     val shown = remember(round) { pool.shuffled().take(count) }
@@ -340,9 +344,10 @@ fun WhatsMissingGame(s: AppState) {
 @Composable
 fun CopyPatternGame(s: AppState) {
     val g = BrainGame.COPY_PATTERN
-    val maxLen = when (ageBand(s.current?.age ?: 4)) {
-        0 -> 4
-        1 -> 6
+    val maxLen = when (s.lvl(Subject.THINKING)) {
+        1 -> 3
+        2 -> 4
+        3 -> 6
         else -> 8
     }
     val buttons = listOf(COLOURS[0], COLOURS[1], COLOURS[2], COLOURS[3])
@@ -510,7 +515,7 @@ fun makePattern(band: Int): Triple<List<Tok>, Tok, List<Tok>> {
 @Composable
 fun WhatNextGame(s: AppState) {
     val g = BrainGame.WHAT_NEXT
-    val band = ageBand(s.current?.age ?: 4)
+    val band = s.band(Subject.THINKING)
     val holder = remember { arrayOf<List<Tok>>(emptyList()) }
     ChoiceGame(
         s, g.group, 3,
@@ -558,7 +563,7 @@ data class OddTok(val item: Item? = null, val shape: ShapeKind? = null, val colo
 @Composable
 fun OddOneGame(s: AppState) {
     val g = BrainGame.ODD_ONE
-    val band = ageBand(s.current?.age ?: 4)
+    val band = s.band(Subject.THINKING)
     val named = COLOURS.take(7).filter { it.color != Color.White }
     ChoiceGame(
         s, g.group, 2,
@@ -626,9 +631,9 @@ fun OddOneGame(s: AppState) {
 @Composable
 fun FirstSoundGame(s: AppState) {
     val g = BrainGame.FIRST_SOUND
-    val n = when (ageBand(s.current?.age ?: 4)) {
-        0 -> 2
-        1 -> 3
+    val n = when (s.lvl(Subject.LETTERS)) {
+        1, 2 -> 2
+        3 -> 3
         else -> 4
     }
     val holder = remember { arrayOf(ITEMS[0]) }
@@ -668,22 +673,28 @@ fun FirstSoundGame(s: AppState) {
 @Composable
 fun MissingNumberGame(s: AppState) {
     val g = BrainGame.MISSING_NUMBER
-    val band = ageBand(s.current?.age ?: 4)
-    val max = when (band) {
-        0 -> 5
-        1 -> 10
-        else -> 20
-    }
-    val len = if (band == 0) 4 else 5
+    val level = s.lvl(Subject.NUMBERS)
+    val band = bandOf(level)
+    val max = maxNumber(level)
+    val len = if (level == 1) 4 else 5
     val holder = remember { arrayOf<List<Int>>(emptyList()) }
     val hideAt = remember { intArrayOf(0) }
     ChoiceGame(
         s, g.group, 3,
         makeRound = {
-            val backward = band == 2 && (0..1).random() == 0
-            val nums = if (!backward) {
-                val start = (1..(max - len + 1)).random()
-                List(len) { start + it }
+            val kind = when {
+                level >= 4 -> (0..3).random()   // 0 forward, 1 backward, 2 in 2s, 3 in 10s
+                level == 3 -> (0..2).random().let { if (it == 1) 2 else it }
+                else -> 0
+            }
+            val step = when (kind) {
+                2 -> 2
+                3 -> 10
+                else -> 1
+            }
+            val nums = if (kind != 1) {
+                val start = if (step == 10) 10 else (1..(max - (len - 1) * step).coerceAtLeast(1)).random()
+                List(len) { start + it * step }
             } else {
                 val start = (len..max).random()
                 List(len) { start - it }
@@ -691,7 +702,8 @@ fun MissingNumberGame(s: AppState) {
             val hide = (1 until len).random()
             holder[0] = nums; hideAt[0] = hide
             val ans = nums[hide]
-            val opts = (listOf(ans + 1, ans - 1, ans + 2, ans - 2).filter { it in 1..max && it != ans }.shuffled().take(2) + ans).shuffled()
+            val d = if (step == 1) 1 else step
+            val opts = (listOf(ans + d, ans - d, ans + 2 * d, ans + 1).filter { it in 1..max && it != ans }.distinct().shuffled().take(2) + ans).shuffled()
             val spoken = nums.mapIndexed { i, v -> if (i == hide) "…" else "$v" }.joinToString(", ")
             Round(s.t(S.missingPrompt), opts, ans, "$ans! " + s.t(S.great), speak = "$spoken. " + s.t(S.missingPrompt))
         },
@@ -728,18 +740,18 @@ private class AddQ(val a: Int, val b: Int, val emoji: String, val subtract: Bool
 @Composable
 fun CountAddGame(s: AppState) {
     val g = BrainGame.COUNT_ADD
-    val age = s.current?.age ?: 4
-    val band = ageBand(age)
-    val max = when (band) {
-        0 -> 4
-        1 -> 5
+    val level = s.lvl(Subject.NUMBERS)
+    val band = bandOf(level)
+    val max = when (level) {
+        1 -> 3
+        2 -> 5
         else -> 10
     }
     val holder = remember { arrayOf(AddQ(1, 1, "🍎", false)) }
     ChoiceGame(
         s, g.group, 3,
         makeRound = {
-            val sub = band == 2 && (0..1).random() == 0
+            val sub = level >= 4 && (0..1).random() == 0
             val q = if (!sub) {
                 val a = (1 until max).random()
                 val b = (1..(max - a)).random()
@@ -769,7 +781,7 @@ fun CountAddGame(s: AppState) {
                 s.sayText(r.prompt)
             }
             Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (age < 5) Text(s.t(S.agesFivePlus), fontSize = 13.sp, color = Color.Gray)
+                if (level <= 2) Text(s.t(S.agesFivePlus), fontSize = 13.sp, color = Color.Gray)
                 @Composable
                 fun obj(index: Int, faded: Boolean) {
                     val on = hi == index
@@ -817,7 +829,7 @@ fun instruction(targets: List<Obj>, l: Lang): String = when (l) {
 @Composable
 fun ListenDoGame(s: AppState) {
     val g = BrainGame.LISTEN_DO
-    val steps = ageBand(s.current?.age ?: 4) + 1
+    val steps = s.band(Subject.THINKING) + 1
     var round by remember { mutableIntStateOf(0) }
     val objs = remember(round) {
         val combos = PATTERN_SHAPES.flatMap { sh -> COLOURS.take(6).map { Obj(sh, it) } }.shuffled()
