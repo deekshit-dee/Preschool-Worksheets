@@ -1,52 +1,158 @@
 {
-  "dog": {"page": "Dog"},
-  "cat": {"page": "Cat"},
-  "elephant": {"page": "Asian elephant"},
-  "lion": {"page": "Lion"},
-  "rabbit": {"page": "European rabbit"},
-  "cow": {"page": "Cattle"},
-  "monkey": {"page": "Rhesus macaque"},
-  "tiger": {"page": "Bengal tiger"},
-  "horse": {"page": "Horse"},
-  "goat": {"page": "Goat"},
-  "mouse": {"page": "House mouse"},
-  "ant": {"page": "Ant"},
-  "fish": {"page": "Goldfish"},
-  "dolphin": {"page": "Common bottlenose dolphin"},
-  "octopus": {"page": "Common octopus"},
-  "crab": {"page": "Crab"},
-  "whale": {"page": "Humpback whale"},
-  "parrot": {"page": "Rose-ringed parakeet"},
-  "duck": {"page": "Mallard"},
-  "peacock": {"page": "Indian peafowl"},
-  "hen": {"page": "Chicken"},
-  "owl": {"page": "Barn owl"},
-  "car": {"page": "Car"},
-  "bus": {"page": "Bus"},
-  "bicycle": {"page": "Bicycle"},
-  "aeroplane": {"page": "Airliner"},
-  "train": {"page": "Train"},
-  "tractor": {"page": "Tractor"},
-  "scooter": {"page": "Scooter (motorcycle)"},
-  "ambulance": {"page": "Ambulance"},
-  "ship": {"page": "Container ship"},
-  "auto_rickshaw": {"page": "Auto rickshaw"},
-  "apple": {"page": "Apple"},
-  "banana": {"page": "Banana"},
-  "mango": {"page": "Mango"},
-  "grapes": {"page": "Grape"},
-  "orange": {"page": "Orange (fruit)"},
-  "watermelon": {"page": "Watermelon"},
-  "pineapple": {"page": "Pineapple"},
-  "strawberry": {"page": "Strawberry"},
-  "cherry": {"page": "Cherry"},
-  "pear": {"page": "Pear"},
-  "carrot": {"page": "Carrot"},
-  "tomato": {"page": "Tomato"},
-  "potato": {"page": "Potato"},
-  "onion": {"page": "Onion"},
-  "brinjal": {"page": "Eggplant"},
-  "corn": {"page": "Corn on the cob"},
-  "cucumber": {"page": "Cucumber"},
-  "chilli": {"page": "Chili pepper"}
+  "dog": {
+    "page": "Dog"
+  },
+  "cat": {
+    "page": "Cat"
+  },
+  "elephant": {
+    "page": "Asian elephant"
+  },
+  "lion": {
+    "page": "Lion"
+  },
+  "rabbit": {
+    "page": "European rabbit"
+  },
+  "cow": {
+    "page": "Cattle"
+  },
+  "monkey": {
+    "page": "Rhesus macaque"
+  },
+  "tiger": {
+    "page": "Bengal tiger"
+  },
+  "horse": {
+    "page": "Horse"
+  },
+  "goat": {
+    "page": "Goat"
+  },
+  "mouse": {
+    "page": "House mouse"
+  },
+  "ant": {
+    "page": "Ant"
+  },
+  "fish": {
+    "page": "Goldfish"
+  },
+  "dolphin": {
+    "page": "Common bottlenose dolphin"
+  },
+  "octopus": {
+    "page": "Common octopus"
+  },
+  "crab": {
+    "page": "Crab"
+  },
+  "whale": {
+    "page": "Humpback whale"
+  },
+  "parrot": {
+    "page": "Rose-ringed parakeet"
+  },
+  "duck": {
+    "page": "Mallard"
+  },
+  "peacock": {
+    "page": "Indian peafowl"
+  },
+  "hen": {
+    "page": "Chicken"
+  },
+  "owl": {
+    "page": "Barn owl"
+  },
+  "car": {
+    "page": "Car"
+  },
+  "bus": {
+    "page": "Bus"
+  },
+  "bicycle": {
+    "page": "Bicycle"
+  },
+  "aeroplane": {
+    "page": "Airliner"
+  },
+  "train": {
+    "page": "Train"
+  },
+  "tractor": {
+    "page": "Tractor"
+  },
+  "scooter": {
+    "page": "Scooter (motorcycle)"
+  },
+  "ambulance": {
+    "page": "Ambulance"
+  },
+  "ship": {
+    "page": "Container ship"
+  },
+  "auto_rickshaw": {
+    "page": "Auto rickshaw"
+  },
+  "apple": {
+    "page": "Apple",
+    "alts": [
+      "Red_Apple.jpg",
+      "Malus_domestica_a1.jpg",
+      "Honeycrisp.jpg",
+      "Apples.jpg"
+    ]
+  },
+  "banana": {
+    "page": "Banana"
+  },
+  "mango": {
+    "page": "Mango"
+  },
+  "grapes": {
+    "page": "Grape"
+  },
+  "orange": {
+    "page": "Orange (fruit)"
+  },
+  "watermelon": {
+    "page": "Watermelon"
+  },
+  "pineapple": {
+    "page": "Pineapple"
+  },
+  "strawberry": {
+    "page": "Strawberry"
+  },
+  "cherry": {
+    "page": "Cherry"
+  },
+  "pear": {
+    "page": "Pear"
+  },
+  "carrot": {
+    "page": "Carrot"
+  },
+  "tomato": {
+    "page": "Tomato"
+  },
+  "potato": {
+    "page": "Potato"
+  },
+  "onion": {
+    "page": "Onion"
+  },
+  "brinjal": {
+    "page": "Eggplant"
+  },
+  "corn": {
+    "page": "Corn on the cob"
+  },
+  "cucumber": {
+    "page": "Cucumber"
+  },
+  "chilli": {
+    "page": "Chili pepper"
+  }
 }
