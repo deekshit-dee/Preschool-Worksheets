@@ -70,7 +70,8 @@ enum class MatchSheet(val label: L) {
 fun PrintScreen(s: AppState) {
     val ctx = LocalContext.current
     val c = s.current ?: return
-    var kind by remember { mutableStateOf(SheetKind.LETTERS) }
+    var kind by remember { mutableStateOf(s.printKind ?: SheetKind.LETTERS) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { s.printKind = null }
     val sets = letterSets(c.lang, c.level(Subject.LETTERS))
     var setIdx by remember { mutableIntStateOf(0) }
     var matchType by remember { mutableStateOf(MatchSheet.SHADOWS) }
@@ -201,7 +202,12 @@ object Pdf {
         } else {
             p.color = 0xFF2B2B3C.toInt()
         }
-        cv.save(); cv.translate(x, y); cv.drawText(g, gx, gy, p); cv.restore()
+        cv.save(); cv.translate(x, y); cv.drawText(g, gx, gy, p)
+        if (!dotted && hasStrokes(g)) {
+            val (gp, sx, sy) = glyphLayout(g, w, h, 0.72f)
+            drawWritingGuides(cv, glyphStrokes(g, gp, sx, sy), minOf(w, h) * 1.6f)
+        }
+        cv.restore()
     }
 
     private fun traceRows(doc: PdfDocument, glyphs: List<String>, perPage: Int, title: String, instr: String, child: Child, startPage: Int): Int {

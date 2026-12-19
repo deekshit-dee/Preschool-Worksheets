@@ -38,6 +38,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.key
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawTransform
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -173,10 +176,30 @@ fun scoreTrace(glyph: String, w: Int, h: Int, strokes: List<List<Offset>>, strok
 fun TracingScreen(s: AppState, numbers: Boolean) {
     val act = if (numbers) Act.TRACE_NUMBERS else Act.TRACE_LETTERS
     val sets = if (numbers) numberSets(s.lvl(Subject.NUMBERS)) else letterSets(s.lang, s.lvl(Subject.LETTERS))
-    var setIdx by remember { mutableIntStateOf(0) }
+    // Start at a letter chosen by the day plan, if any
+    val startPos = remember {
+        s.traceGlyph?.let { g ->
+            val si = sets.indexOfFirst { g in it.items }
+            if (si >= 0) si to sets[si].items.indexOf(g) else null
+        }
+    }
+    var setIdx by remember { mutableIntStateOf(startPos?.first ?: 0) }
     val set = sets[setIdx.coerceIn(0, sets.size - 1)]
-    var idx by remember(setIdx) { mutableIntStateOf(0) }
+    var idx by remember(setIdx) { mutableIntStateOf(if (startPos != null && startPos.first == setIdx) startPos.second else 0) }
     val glyph = set.items[idx.coerceIn(0, set.items.size - 1)]
+    val demo = remember { Animatable(-1f) }
+    val scope = rememberCoroutineScope()
+    val guided = hasStrokes(glyph)
+    fun showMe() {
+        if (!guided) return
+        scope.launch {
+            demo.snapTo(0f)
+            demo.animateTo(1f, tween(durationMillis = 1800 + 900 * (STROKES[glyph.first()]?.size ?: 1) * glyph.length, easing = LinearEasing))
+            delay(700)
+            demo.snapTo(-1f)
+        }
+    }
+    LaunchedEffect(Unit) { s.traceGlyph = null }
     val strokes = remember(glyph) { mutableStateListOf<SnapshotStateList<Offset>>() }
     var board by remember { mutableStateOf(IntSize.Zero) }
     var celebrate by remember { mutableStateOf(false) }
@@ -184,7 +207,11 @@ fun TracingScreen(s: AppState, numbers: Boolean) {
     val strokePx = with(LocalDensity.current) { 24.dp.toPx() }
     val inkColor = Color(0xFFFF6B3D)
 
-    LaunchedEffect(glyph) { s.sayText(glyph) }
+    LaunchedEffect(glyph) {
+        s.sayText(spokenGlyph(glyph, s.lang))
+        delay(900)
+        showMe()
+    }
     LaunchedEffect(celebrate) {
         if (celebrate) {
             delay(1300); celebrate = false
@@ -223,6 +250,10 @@ fun TracingScreen(s: AppState, numbers: Boolean) {
                         p.pathEffect = DashPathEffect(floatArrayOf(20f, 14f), 0f)
                         p.color = 0xFF8C8CC4.toInt()
                         c.nativeCanvas.drawText(glyph, x, y, p)
+                        if (guided) {
+                            val (gp, gx, gy) = glyphLayout(glyph, size.width, size.height)
+                            drawWritingGuides(c.nativeCanvas, glyphStrokes(glyph, gp, gx, gy), size.minDimension, demo.value)
+                        }
                     }
                     strokes.forEach { st ->
                         if (st.size == 1) {
@@ -243,7 +274,8 @@ fun TracingScreen(s: AppState, numbers: Boolean) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 RoundIcon("◀") { idx = (idx - 1 + set.items.size) % set.items.size }
-                RoundIcon("🔊") { s.sayText(glyph) }
+                RoundIcon("🔊") { s.sayText(spokenGlyph(glyph, s.lang)) }
+                if (guided) RoundIcon("👆") { showMe() }
                 BigButton(s.t(S.clear), color = Color.Gray, modifier = Modifier.weight(1f)) { strokes.clear() }
                 RoundIcon("▶") { idx = (idx + 1) % set.items.size }
             }
@@ -580,7 +612,8 @@ fun hitPart(pic: Picture, side: Float, o: Offset): Int {
 
 @Composable
 fun ColouringScreen(s: AppState) {
-    var pic by remember { mutableIntStateOf(0) }
+    var pic by remember { mutableIntStateOf(s.colourPic?.coerceIn(0, PICTURES.size - 1) ?: 0) }
+    LaunchedEffect(Unit) { s.colourPic = null }
     val picture = PICTURES[pic]
     val fills = remember(pic) { mutableStateListOf<Color>().apply { repeat(picture.parts.size) { add(Color.White) } } }
     var brush by remember { mutableStateOf(PALETTE[0]) }
@@ -715,4 +748,11 @@ fun DrawTransform.applyMove(kind: Anim, t: Float, side: Float, b: Rect) {
         Anim.DRIFT -> translate(sin(ph) * 0.08f * side, 0f)
         Anim.FALL -> translate(0f, t * 0.3f * side)
     }
+}
+
+/** What the voice says for a tracing letter: "zero" (not "O") for 0, and "small a" for small letters. */
+fun spokenGlyph(g: String, lang: Lang): String = when {
+    g == "0" -> S.zero.get(lang)
+    g.length == 1 && g[0] in 'a'..'z' -> String.format(S.smallLetter.get(lang), g.uppercase())
+    else -> g
 }

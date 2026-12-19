@@ -358,7 +358,11 @@ fun EditChildScreen(s: AppState, child: Child?) {
 fun HomeScreen(s: AppState) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
-            if (s.homeTab == 1) LearnTab(s) else PlayTab(s)
+            when (s.homeTab) {
+                1 -> LearnTab(s)
+                2 -> DayPlanTab(s)
+                else -> PlayTab(s)
+            }
         }
         BottomBar(s)
     }
@@ -371,8 +375,8 @@ fun BottomBar(s: AppState) {
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         listOf(
-            Triple("🎮", S.play, 0), Triple("📖", S.learn, 1),
-            Triple("🖨️", S.printables, 2), Triple("👪", S.parents, 3),
+            Triple("🎮", S.play, 0), Triple("📖", S.learn, 1), Triple("🗓️", S.planTab, 2),
+            Triple("🖨️", S.printables, 3), Triple("👪", S.parents, 4),
         ).forEach { (icon, label, i) ->
             val selected = i == s.homeTab
             Column(
@@ -380,8 +384,8 @@ fun BottomBar(s: AppState) {
                     .background(if (selected) Color(0xFFE8E6FF) else Color.Transparent)
                     .clickable {
                         when (i) {
-                            0, 1 -> s.homeTab = i
-                            2 -> s.screen = Screen.Print
+                            0, 1, 2 -> s.homeTab = i
+                            3 -> s.screen = Screen.Print
                             else -> s.screen = Screen.Parent
                         }
                     }.padding(vertical = 4.dp),

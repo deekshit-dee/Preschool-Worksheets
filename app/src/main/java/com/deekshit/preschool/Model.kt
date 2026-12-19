@@ -248,6 +248,40 @@ object S {
         "నిజమైన ఫోటోలు Wikimedia Commons నుండి, ఉచిత లైసెన్సుల (Creative Commons లేదా పబ్లిక్ డొమైన్) కింద వాడబడ్డాయి.",
         "असली फ़ोटो Wikimedia Commons से हैं, मुफ़्त लाइसेंस (Creative Commons या पब्लिक डोमेन) के तहत।"
     )
+    val zero = L("zero", "సున్నా", "शून्य")
+    val smallLetter = L("small %s", "చిన్న %s", "छोटा %s")
+    val showMe = L("Show me how to write", "ఎలా రాయాలో చూపించు", "लिखना दिखाओ")
+    val dayPlan = L("Day-by-day plan", "రోజువారీ ప్రణాళిక", "दिन-प्रतिदिन योजना")
+    val planTab = L("Plan", "ప్రణాళిక", "योजना")
+    val dayN = L("Day %d", "రోజు %d", "दिन %d")
+    val planIntro = L(
+        "A to-do list for each day, made from your child's curriculum levels. Do the tasks in any order and tick them off. Every 7th day is a revision day.",
+        "మీ పిల్లల పాఠ్య ప్రణాళిక స్థాయిల ప్రకారం ప్రతి రోజుకు పనుల జాబితా. ఏ క్రమంలోనైనా చేసి టిక్ పెట్టండి. ప్రతి 7వ రోజు పునశ్చరణ రోజు.",
+        "आपके बच्चे के पाठ्यक्रम स्तरों से बनी हर दिन की कार्य-सूची। किसी भी क्रम में करें और टिक लगाएँ। हर 7वाँ दिन दोहराने का दिन है।"
+    )
+    val currentDay = L("Today", "ఈరోజు", "आज")
+    val revisionDay = L("Revision day", "పునశ్చరణ రోజు", "दोहराने का दिन")
+    val openTask = L("Open", "తెరువు", "खोलें")
+    val dayComplete = L("Day complete – go to Day %d", "రోజు పూర్తి – రోజు %dకి వెళ్ళండి", "दिन पूरा – दिन %d पर जाएँ")
+    val sharePlan = L("Share plan", "ప్రణాళిక షేర్", "योजना शेयर करें")
+    val setAsToday = L("Make this today", "దీన్ని ఈరోజుగా చేయి", "इसे आज बनाएँ")
+    val taskLearnNumber = L("Learn number %s", "సంఖ్య %s నేర్చుకోండి", "संख्या %s सीखें")
+    val taskLearnLetter = L("Learn letter %s", "అక్షరం %s నేర్చుకోండి", "अक्षर %s सीखें")
+    val taskTrace = L("Trace %s with a finger", "%s ని వేలితో దిద్దించండి", "%s उँगली से लिखवाएँ")
+    val taskShape = L("Shape of the day: %s", "ఈరోజు ఆకారం: %s", "आज का आकार: %s")
+    val taskColour = L("Colour of the day: %s", "ఈరోజు రంగు: %s", "आज का रंग: %s")
+    val taskWord = L("Picture word: %s", "బొమ్మ పదం: %s", "चित्र-शब्द: %s")
+    val taskGame = L("Play: %s", "ఆట: %s", "खेलें: %s")
+    val taskColouring = L("Colouring: %s", "రంగులు వేయడం: %s", "रंग भरो: %s")
+    val taskWorksheet = L("Print worksheet: %s", "వర్క్‌షీట్ ప్రింట్: %s", "वर्कशीट प्रिंट करें: %s")
+    val taskTalk = L("Talk time: %s", "మాటల సమయం: %s", "बातचीत का समय: %s")
+    val taskReviseNumbers = L("Revise numbers 1 to %d", "1 నుండి %d వరకు సంఖ్యలు మళ్ళీ చూడండి", "1 से %d तक की संख्याएँ दोहराएँ")
+    val taskReviseLetters = L("Revise letters A to %s", "A నుండి %s వరకు అక్షరాలు మళ్ళీ చూడండి", "A से %s तक के अक्षर दोहराएँ")
+    val taskRevisionTalk = L(
+        "Talk time: ask your child to show you three things they learned this week.",
+        "మాటల సమయం: ఈ వారం నేర్చుకున్న మూడు విషయాలు చూపించమని పిల్లలను అడగండి.",
+        "बातचीत का समय: बच्चे से इस हफ़्ते सीखी तीन चीज़ें दिखाने को कहें।"
+    )
     val countAll = L("How many in all?", "మొత్తం ఎన్ని?", "कुल कितने?")
     val flyAway = L("%d birds fly away. How many are left?", "%d పక్షులు ఎగిరిపోయాయి. ఎన్ని మిగిలాయి?", "%d चिड़ियाँ उड़ गईं। कितनी बचीं?")
     val agesFivePlus = L("For ages 5 and up", "5 ఏళ్ళు, ఆ పైబడిన వారికి", "5 साल और बड़े बच्चों के लिए")
@@ -383,6 +417,9 @@ class Child(
     val levels: MutableMap<String, Int> = mutableMapOf(),
     /** Learn tab: card ids the child has learned, per topic. */
     val learned: MutableMap<String, MutableSet<String>> = mutableMapOf(),
+    /** Day-by-day plan: the current day, and ticked tasks per day. */
+    var planDay: Int = 1,
+    val planDone: MutableMap<String, MutableSet<String>> = mutableMapOf(),
 ) {
     val totalStars: Int get() = stars.filterKeys { !it.startsWith("g_") }.values.sum()
 }
@@ -430,6 +467,10 @@ object Store {
         val ln = JSONObject()
         c.learned.forEach { (k, v) -> ln.put(k, JSONArray(v.toList())) }
         o.put("learned", ln)
+        o.put("planDay", c.planDay)
+        val pd = JSONObject()
+        c.planDone.forEach { (k, v) -> pd.put(k, JSONArray(v.toList())) }
+        o.put("planDone", pd)
         return o
     }
 
@@ -471,6 +512,8 @@ object Store {
             bg = o.optInt("bg", 0),
             levels = intMap(o.optJSONObject("levels")),
             learned = setMap(o.optJSONObject("learned")),
+            planDay = o.optInt("planDay", 1).coerceAtLeast(1),
+            planDone = setMap(o.optJSONObject("planDone")),
         )
     }
 }
@@ -521,8 +564,12 @@ class AppState(private val ctx: Context, val speaker: Speaker) {
     var current by mutableStateOf<Child?>(null)
     var screen by mutableStateOf<Screen>(Screen.Profiles)
     var tick by mutableIntStateOf(0)
-    /** Home screen tab: 0 = Play, 1 = Learn. */
+    /** Home screen tab: 0 = Play, 1 = Learn, 2 = Day plan. */
     var homeTab by mutableIntStateOf(0)
+    /** Where the day plan sends the child (picked up by the activity, then cleared). */
+    var traceGlyph: String? = null
+    var colourPic: Int? = null
+    var printKind: SheetKind? = null
 
     // In-app update
     var update by mutableStateOf<Updater.Info?>(null)
