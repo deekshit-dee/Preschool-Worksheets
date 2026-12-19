@@ -548,6 +548,21 @@ fun ParentScreen(s: AppState) {
                 }
             }
             Spacer(Modifier.height(12.dp))
+            Card {
+                var open by remember { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth().clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
+                    Text("📷 " + s.t(S.photoCredits), Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(if (open) "▲" else "▼", fontSize = 16.sp)
+                }
+                Text(s.t(S.photoCreditsNote), fontSize = 13.sp, color = Color.Gray)
+                if (open) {
+                    Photos.credits(ctx).toSortedMap().forEach { (k, v) ->
+                        Text("• ${k.replace('_', ' ')}: ${v.first} (${v.second})", fontSize = 12.sp, color = Ink,
+                            modifier = Modifier.padding(top = 3.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
             Card(color = Color(0xFFE8F5E9)) {
                 Text("💡 " + S.tips.get(tipLang), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Row { Lang.entries.forEach { l -> Chip(l.label, tipLang == l) { tipLang = l } } }

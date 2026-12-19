@@ -84,6 +84,7 @@ fun topicsFor(lang: Lang): List<LearnTopic> = LearnTopic.entries.filter { it != 
 
 sealed class Visual {
     class Emoji(val e: String) : Visual()
+    class Photo(val key: String, val e: String) : Visual()
     class Letter(val big: String, val small: String?, val pic: String?, val word: String?) : Visual()
     class Number(val n: Int, val emoji: String) : Visual()
     class Shape(val k: ShapeKind) : Visual()
@@ -192,7 +193,7 @@ fun buildCards(topic: LearnTopic, lang: Lang, level: Int): List<LearnCard> = whe
                 Habitat.BIRD -> S.isBird.get(lang)
                 null -> null
             } else null
-            LearnCard(a.emoji, Visual.Emoji(a.emoji), a.name.get(lang), a.name.get(lang) + (info?.let { ". $it" } ?: ""), info)
+            LearnCard(a.emoji, Visual.Photo(Photos.key(a), a.emoji), a.name.get(lang), a.name.get(lang) + (info?.let { ". $it" } ?: ""), info)
         }
     }
     LearnTopic.VEHICLES -> {
@@ -205,19 +206,19 @@ fun buildCards(topic: LearnTopic, lang: Lang, level: Int): List<LearnCard> = whe
                 "🚢" -> S.goesWater.get(lang)
                 else -> if (v.emoji in ROAD) S.goesRoad.get(lang) else null
             } else null
-            LearnCard(v.emoji, Visual.Emoji(v.emoji), v.name.get(lang), v.name.get(lang) + (info?.let { ". $it" } ?: ""), info)
+            LearnCard(v.emoji, Visual.Photo(Photos.key(v), v.emoji), v.name.get(lang), v.name.get(lang) + (info?.let { ". $it" } ?: ""), info)
         }
     }
     LearnTopic.FRUITS -> {
         val basic = listOf("🍎", "🍌", "🥭", "🍇", "🍊")
         (if (level == 1) FRUITS.filter { it.emoji in basic } else FRUITS).map {
-            LearnCard(it.emoji, Visual.Emoji(it.emoji), it.name.get(lang), it.name.get(lang))
+            LearnCard(it.emoji, Visual.Photo(Photos.key(it), it.emoji), it.name.get(lang), it.name.get(lang))
         }
     }
     LearnTopic.VEGETABLES -> {
         val basic = listOf("🥕", "🍅", "🥔", "🧅", "🍆")
         (if (level == 1) itemsOf(Cat.VEG).filter { it.emoji in basic } else itemsOf(Cat.VEG)).map {
-            LearnCard(it.emoji, Visual.Emoji(it.emoji), it.name.get(lang), it.name.get(lang))
+            LearnCard(it.emoji, Visual.Photo(Photos.key(it), it.emoji), it.name.get(lang), it.name.get(lang))
         }
     }
 }
@@ -310,13 +311,27 @@ fun TodaysLearning(s: AppState) {
 private val CARD_BG = listOf(0xFFFFF3C4, 0xFFE1F5FE, 0xFFFFE0EC, 0xFFE8F5E9, 0xFFF3E5F5, 0xFFFFE0B2).map { Color(it) }
 
 @Composable
-fun CardVisual(v: Visual, lang: Lang) {
+fun CardVisual(v: Visual, lang: Lang, realPhoto: Boolean = true) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val big = TextStyle(
         fontWeight = FontWeight.Bold,
         shadow = Shadow(Color.Black.copy(alpha = 0.3f), Offset(6f, 9f), 10f)
     )
     when (v) {
         is Visual.Emoji -> Text(v.e, style = big.copy(fontSize = 150.sp))
+        is Visual.Photo -> {
+            val bmp = if (realPhoto) remember(v.key) { Photos.load(ctx, v.key) } else null
+            if (bmp != null) {
+                androidx.compose.foundation.Image(
+                    bmp, contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().padding(14.dp).shadow(8.dp, RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(24.dp))
+                )
+            } else {
+                Text(v.e, style = big.copy(fontSize = 150.sp))
+            }
+        }
         is Visual.Letter -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(v.big, style = big.copy(fontSize = 120.sp, color = Indigo))
@@ -378,6 +393,8 @@ fun LearnScreen(s: AppState, topic: LearnTopic, start: Int) {
     if (cards.isEmpty()) return
     var idx by remember(topic) { mutableIntStateOf(if (start in cards.indices) start else nextToLearn(c, topic, lang)) }
     var auto by remember { mutableStateOf(false) }
+    var realPhoto by remember { mutableStateOf(true) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val card = cards[idx.coerceIn(0, cards.size - 1)]
     val pop = remember { Animatable(1f) }
     s.tick
@@ -404,6 +421,12 @@ fun LearnScreen(s: AppState, topic: LearnTopic, start: Int) {
             Modifier.fillMaxWidth(), fontSize = 14.sp, color = Color.Gray, textAlign = TextAlign.Center
         )
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
+            if (card.visual is Visual.Photo) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    Chip("📷 " + s.t(S.realPhoto), realPhoto) { realPhoto = true }
+                    Chip("🎨 " + s.t(S.pictureMode), !realPhoto) { realPhoto = false }
+                }
+            }
             var dragSum by remember { mutableStateOf(0f) }
             Box(
                 Modifier.fillMaxWidth().aspectRatio(0.95f)
@@ -423,7 +446,14 @@ fun LearnScreen(s: AppState, topic: LearnTopic, start: Int) {
                     }
                     .clickable { speak() },
                 contentAlignment = Alignment.Center
-            ) { CardVisual(card.visual, lang) }
+            ) { CardVisual(card.visual, lang, realPhoto) }
+            val v = card.visual
+            if (realPhoto && v is Visual.Photo) {
+                Photos.creditLine(ctx, v.key)?.let {
+                    Text(it, Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = 10.sp, color = Color.Gray,
+                        textAlign = TextAlign.Center, maxLines = 2)
+                }
+            }
             Spacer(Modifier.height(10.dp))
             Text(card.title, Modifier.fillMaxWidth(), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Ink, textAlign = TextAlign.Center)
             card.info?.let { Text(it, Modifier.fillMaxWidth(), fontSize = 18.sp, color = Ink, textAlign = TextAlign.Center) }
@@ -453,6 +483,7 @@ fun LearnScreen(s: AppState, topic: LearnTopic, start: Int) {
                     ) {
                         val label = when (val v = cd.visual) {
                             is Visual.Emoji -> v.e
+                            is Visual.Photo -> v.e
                             is Visual.Letter -> v.big
                             is Visual.Number -> "${v.n}"
                             is Visual.Shape, is Visual.Solid3D -> "◆"

@@ -240,6 +240,14 @@ object S {
     val autoAge = L("By age", "వయస్సు ప్రకారం", "उम्र के अनुसार")
     val recommendedFor = L("Recommended for age %d: %s", "%d ఏళ్ళ వయస్సుకు సూచించినది: %s", "%d साल की उम्र के लिए सुझाव: %s")
     val resetAll = L("Reset all to age", "అన్నీ వయస్సు ప్రకారం చేయి", "सब उम्र के अनुसार करें")
+    val realPhoto = L("Real photo", "నిజమైన ఫోటో", "असली फ़ोटो")
+    val pictureMode = L("Picture", "బొమ్మ", "चित्र")
+    val photoCredits = L("Photo credits", "ఫోటో క్రెడిట్స్", "फ़ोटो श्रेय")
+    val photoCreditsNote = L(
+        "Real photos are from Wikimedia Commons, used under free licences (Creative Commons or public domain).",
+        "నిజమైన ఫోటోలు Wikimedia Commons నుండి, ఉచిత లైసెన్సుల (Creative Commons లేదా పబ్లిక్ డొమైన్) కింద వాడబడ్డాయి.",
+        "असली फ़ोटो Wikimedia Commons से हैं, मुफ़्त लाइसेंस (Creative Commons या पब्लिक डोमेन) के तहत।"
+    )
     val countAll = L("How many in all?", "మొత్తం ఎన్ని?", "कुल कितने?")
     val flyAway = L("%d birds fly away. How many are left?", "%d పక్షులు ఎగిరిపోయాయి. ఎన్ని మిగిలాయి?", "%d चिड़ियाँ उड़ गईं। कितनी बचीं?")
     val agesFivePlus = L("For ages 5 and up", "5 ఏళ్ళు, ఆ పైబడిన వారికి", "5 साल और बड़े बच्चों के लिए")
