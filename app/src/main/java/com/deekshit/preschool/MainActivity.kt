@@ -35,6 +35,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -188,7 +193,7 @@ fun ProfilesScreen(s: AppState) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("📚✏️🎨", fontSize = 44.sp)
+        Text("✨⭐✨", fontSize = 44.sp)
         Text(S.appName.en, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Indigo)
         Spacer(Modifier.height(8.dp))
         listOf(Lang.EN, Lang.TE, Lang.HI).forEach {
@@ -205,7 +210,7 @@ fun ProfilesScreen(s: AppState) {
                     }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(c.avatar, fontSize = 48.sp)
+                AvatarView(c.avatar, c.photo, c.bg, 68.dp)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(c.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
                     Text("⭐ ${c.totalStars}   ·   ${c.lang.label}", fontSize = 15.sp, color = Color.Gray)
@@ -220,7 +225,6 @@ fun ProfilesScreen(s: AppState) {
     }
 }
 
-val AVATARS = listOf("🦁", "🐯", "🐼", "🐰", "🦊", "🐻", "🐨", "🐸", "🦄", "🐥", "🐶", "🐱")
 
 @Composable
 fun EditChildScreen(s: AppState, child: Child?) {
@@ -229,9 +233,39 @@ fun EditChildScreen(s: AppState, child: Child?) {
     var age by remember { mutableStateOf(child?.age ?: 4) }
     var lang by remember { mutableStateOf(child?.lang ?: Lang.EN) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val childId = remember { child?.id ?: java.util.UUID.randomUUID().toString() }
+    var photo by remember { mutableStateOf(child?.photo) }
+    var bg by remember { mutableStateOf(child?.bg ?: (0 until BUBBLE_COLOURS.size).random()) }
+    var loading by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            loading = true
+            scope.launch {
+                val p = withContext(Dispatchers.IO) { importPhoto(ctx, uri, childId) }
+                loading = false
+                if (p != null) photo = p else Toast.makeText(ctx, S.photoError.get(lang), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(S.editChild.get(lang), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            AvatarView(avatar, photo, bg, 130.dp)
+            if (loading) Text("⏳", fontSize = 40.sp)
+        }
+        Spacer(Modifier.height(10.dp))
+        BigButton("🖼️ " + S.choosePhoto.get(lang), color = Color(0xFF00897B), modifier = Modifier.fillMaxWidth()) {
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        if (photo != null) {
+            TextButton(onClick = { photo = null }, modifier = Modifier.fillMaxWidth()) {
+                Text("✕ " + S.removePhoto.get(lang), color = Bad, fontSize = 16.sp)
+            }
+        }
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = name, onValueChange = { name = it.take(20) },
@@ -244,17 +278,28 @@ fun EditChildScreen(s: AppState, child: Child?) {
         Text(S.age.get(lang), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Row { (2..6).forEach { a -> Chip("$a", age == a) { age = a } } }
         Spacer(Modifier.height(12.dp))
-        Text(S.avatar.get(lang), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(S.bubbleColour.get(lang), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            BUBBLE_COLOURS.forEachIndexed { i, col ->
+                Box(
+                    Modifier.padding(3.dp).size(34.dp).clip(CircleShape).background(col)
+                        .border(if (bg == i) 4.dp else 1.dp, if (bg == i) Indigo else Color.LightGray, CircleShape)
+                        .clickable { bg = i }
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(S.pick3d.get(lang), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         AVATARS.chunked(6).forEach { row ->
-            Row {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 row.forEach { a ->
                     Box(
-                        Modifier.padding(4.dp).size(52.dp).clip(CircleShape)
-                            .background(if (a == avatar) Color(0xFFFFE082) else Color.White)
-                            .clickable { avatar = a },
+                        Modifier.padding(4.dp).border(if (a == avatar && photo == null) 4.dp else 0.dp, Indigo, CircleShape)
+                            .clickable { avatar = a; photo = null },
                         contentAlignment = Alignment.Center
-                    ) { Text(a, fontSize = 30.sp) }
+                    ) { AvatarView(a, null, bg, 50.dp) }
                 }
+                repeat(6 - row.size) { Spacer(Modifier.size(58.dp)) }
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -263,11 +308,13 @@ fun EditChildScreen(s: AppState, child: Child?) {
                 val n = name.trim()
                 if (n.isNotEmpty()) {
                     if (child == null) {
-                        val c = Child(name = n, avatar = avatar, age = age, lang = lang)
+                        val c = Child(id = childId, name = n, avatar = avatar, age = age, lang = lang, photo = photo, bg = bg)
                         s.children.add(c)
                     } else {
                         child.name = n; child.avatar = avatar; child.age = age; child.lang = lang
+                        child.photo = photo; child.bg = bg
                     }
+                    cleanPhotos(ctx, childId, photo)
                     s.save()
                     s.screen = Screen.Profiles
                 }
@@ -290,6 +337,7 @@ fun EditChildScreen(s: AppState, child: Child?) {
             confirmButton = {
                 TextButton(onClick = {
                     s.children.remove(child)
+                    cleanPhotos(ctx, child.id, null)
                     if (s.current == child) s.current = null
                     s.save(); confirmDelete = false; s.screen = Screen.Profiles
                 }) { Text(S.delete.get(lang), color = Bad) }
@@ -310,7 +358,7 @@ fun HomeScreen(s: AppState) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(c.avatar, fontSize = 44.sp)
+            AvatarView(c.avatar, c.photo, c.bg, 64.dp)
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(c.name, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Ink)
                 Text("⭐ ${c.totalStars}", fontSize = 18.sp, color = Ink)
@@ -389,7 +437,10 @@ fun ParentScreen(s: AppState) {
         TopBar(s, "👪 " + s.t(S.parents))
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
             Card {
-                Text("${c.avatar} ${c.name} · ${c.age} ${s.t(S.years)}", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AvatarView(c.avatar, c.photo, c.bg, 52.dp)
+                    Text("  ${c.name} · ${c.age} ${s.t(S.years)}", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
                 Text(s.t(S.totalStars) + ": ⭐ ${c.totalStars}", fontSize = 17.sp)
             }
             Spacer(Modifier.height(12.dp))

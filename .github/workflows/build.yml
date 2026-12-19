@@ -20,15 +20,15 @@ jobs:
       - name: Build
         run: gradle :app:assembleRelease --no-daemon --stacktrace
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk Preschool-Worksheets.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Little-Sparks.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Preschool-Worksheets-apk
-          path: Preschool-Worksheets.apk
+          name: Little-Sparks-apk
+          path: Little-Sparks.apk
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Preschool Worksheets build ${{ github.run_number }}
+          name: Little Sparks build ${{ github.run_number }}
           make_latest: true
-          files: Preschool-Worksheets.apk
+          files: Little-Sparks.apk

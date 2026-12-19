@@ -38,7 +38,7 @@ class L(val en: String, val te: String, val hi: String) {
 }
 
 object S {
-    val appName = L("Preschool Worksheets", "ప్రీస్కూల్ వర్క్‌షీట్లు", "प्रीस्कूल वर्कशीट")
+    val appName = L("Little Sparks", "లిటిల్ స్పార్క్స్", "लिटिल स्पार्क्स")
     val whoIsLearning = L("Who is learning today?", "ఈరోజు ఎవరు నేర్చుకుంటున్నారు?", "आज कौन सीख रहा है?")
     val addChild = L("Add child", "పిల్లలను జోడించు", "बच्चा जोड़ें")
     val editChild = L("Child profile", "పిల్లల ప్రొఫైల్", "बच्चे की प्रोफ़ाइल")
@@ -55,6 +55,11 @@ object S {
         "ఈ ప్రొఫైల్, దాని నక్షత్రాలు అన్నీ తొలగించాలా? ఇది తిరిగి రాదు.",
         "यह प्रोफ़ाइल और इसके सारे सितारे हटाएँ? यह वापस नहीं होगा।"
     )
+    val choosePhoto = L("Choose photo from gallery", "గ్యాలరీ నుండి ఫోటో ఎంచుకో", "गैलरी से फ़ोटो चुनें")
+    val removePhoto = L("Remove photo", "ఫోటో తీసేయి", "फ़ोटो हटाएँ")
+    val bubbleColour = L("Background colour", "నేపథ్య రంగు", "पीछे का रंग")
+    val pick3d = L("Or pick a 3D picture", "లేదా 3D బొమ్మ ఎంచుకో", "या 3D तस्वीर चुनें")
+    val photoError = L("Could not open that photo. Try another one.", "ఆ ఫోటో తెరవలేకపోయాం. వేరొకటి ప్రయత్నించండి.", "वह फ़ोटो नहीं खुली। कोई दूसरी चुनें।")
     val switchChild = L("Change child", "పిల్లలను మార్చు", "बच्चा बदलें")
     val todayPlan = L("Today's plan", "ఈరోజు ప్రణాళిక", "आज की योजना")
     val activities = L("Activities", "కార్యకలాపాలు", "गतिविधियाँ")
@@ -121,9 +126,9 @@ object S {
     val installNow = L("Install update", "అప్‌డేట్ ఇన్‌స్టాల్ చేయి", "अपडेट इंस्टॉल करें")
     val downloading = L("Downloading…", "డౌన్‌లోడ్ అవుతోంది…", "डाउनलोड हो रहा है…")
     val allowInstall = L(
-        "Turn on \"Allow from this source\" for Preschool Worksheets, come back, then tap Install update.",
-        "Preschool Worksheets కు \"Allow from this source\" ఆన్ చేసి, తిరిగి వచ్చి ఇన్‌స్టాల్ నొక్కండి.",
-        "Preschool Worksheets के लिए \"Allow from this source\" चालू करें, वापस आएँ और इंस्टॉल दबाएँ।"
+        "Turn on \"Allow from this source\" for Little Sparks, come back, then tap Install update.",
+        "Little Sparks కు \"Allow from this source\" ఆన్ చేసి, తిరిగి వచ్చి ఇన్‌స్టాల్ నొక్కండి.",
+        "Little Sparks के लिए \"Allow from this source\" चालू करें, वापस आएँ और इंस्टॉल दबाएँ।"
     )
     val checkUpdates = L("Check for updates", "అప్‌డేట్‌ల కోసం చూడు", "अपडेट देखें")
     val upToDate = L("You have the latest version", "మీ దగ్గర తాజా వెర్షన్ ఉంది", "आपके पास नया संस्करण है")
@@ -264,6 +269,8 @@ class Child(
     val stars: MutableMap<String, Int> = mutableMapOf(),
     val daily: MutableMap<String, Int> = mutableMapOf(),
     val doneOn: MutableMap<String, MutableSet<String>> = mutableMapOf(),
+    var photo: String? = null,
+    var bg: Int = 0,
 ) {
     val totalStars: Int get() = stars.values.sum()
 }
@@ -305,6 +312,8 @@ object Store {
         val d = JSONObject()
         c.doneOn.forEach { (k, v) -> d.put(k, JSONArray(v.toList())) }
         o.put("doneOn", d)
+        o.put("photo", c.photo ?: "")
+        o.put("bg", c.bg)
         return o
     }
 
@@ -332,6 +341,8 @@ object Store {
             stars = intMap(o.optJSONObject("stars")),
             daily = intMap(o.optJSONObject("daily")),
             doneOn = done,
+            photo = o.optString("photo").ifEmpty { null },
+            bg = o.optInt("bg", 0),
         )
     }
 }

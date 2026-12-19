@@ -188,7 +188,7 @@ object Pdf {
         cv.drawLine(M, 104f, W - M, 104f, line)
         cv.drawText(instr, M, 126f, text(14f, true))
         val f = text(9f, color = 0xFF999999.toInt())
-        cv.drawText("Preschool Worksheets", M, H - 18f, f)
+        cv.drawText("Little Sparks", M, H - 18f, f)
     }
 
     private fun drawGlyph(cv: Canvas, g: String, x: Float, y: Float, w: Float, h: Float, dotted: Boolean) {
