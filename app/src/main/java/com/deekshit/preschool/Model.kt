@@ -145,6 +145,7 @@ object S {
     val shapesNames = L("Shapes & names", "ఆకారాలు & పేర్లు", "आकार और नाम")
     val numbersDots = L("Numbers & dots", "సంఖ్యలు & చుక్కలు", "संख्या और बिंदु")
     val allPictures = L("All pictures", "అన్ని బొమ్మలు", "सभी चित्र")
+    val colourAgain = L("Colour again", "మళ్ళీ రంగు వేయి", "फिर से रंग भरो")
     val clearAll = L("Start again", "మళ్ళీ మొదలుపెట్టు", "फिर से शुरू")
 
     val generalTip = L(

@@ -32,7 +32,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.key
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.DrawTransform
+import androidx.compose.ui.graphics.drawscope.withTransform
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -536,6 +548,12 @@ fun ColouringScreen(s: AppState) {
     var brush by remember { mutableStateOf(PALETTE[0]) }
     val awarded = remember { mutableStateListOf<Int>() }
     var celebrate by remember { mutableStateOf(false) }
+    var playing by remember(pic) { mutableStateOf(false) }
+    val clock = rememberInfiniteTransition(label = "pictureMoves")
+    val tAnim = clock.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "t"
+    )
 
     LaunchedEffect(Unit) { s.say(S.colouringPrompt) }
     LaunchedEffect(celebrate) { if (celebrate) { delay(1300); celebrate = false } }
@@ -569,19 +587,58 @@ fun ColouringScreen(s: AppState) {
                 Canvas(
                     Modifier.fillMaxSize().pointerInput(pic) {
                         detectTapGestures { o ->
-                            val i = hitPart(picture, size.width.toFloat(), o)
-                            if (i >= 0) fills[i] = brush.color
+                            if (!playing) {
+                                val i = hitPart(picture, size.width.toFloat(), o)
+                                if (i >= 0) fills[i] = brush.color
+                            }
                         }
                     }
                 ) {
                     val side = size.width
-                    picture.parts.forEachIndexed { i, part ->
-                        val p = partPath(part, side)
-                        drawPath(p, fills[i])
-                        drawPath(p, Ink, style = Stroke(width = 5f, join = StrokeJoin.Round))
+                    val t = if (playing) tAnim.value else 0f
+                    val paths = picture.parts.map { partPath(it, side) }
+                    val moves = picture.moves
+                    val bounds = moves.map { m -> groupBounds(paths, m.from, m.to) }
+                    paths.forEachIndexed { i, p ->
+                        val mi = if (playing) moves.indexOfFirst { i in it.from..it.to } else -1
+                        if (mi >= 0) {
+                            withTransform({ applyMove(moves[mi].kind, t, side, bounds[mi]) }) {
+                                drawPath(p, fills[i])
+                                drawPath(p, Ink, style = Stroke(width = 5f, join = StrokeJoin.Round))
+                            }
+                        } else {
+                            drawPath(p, fills[i])
+                            drawPath(p, Ink, style = Stroke(width = 5f, join = StrokeJoin.Round))
+                        }
+                    }
+                    if (playing) {
+                        for (k in 0 until 18) {
+                            val x = ((k * 0.137f + 0.05f) % 1f) * side
+                            val y = ((t + k * 0.071f) % 1f) * side
+                            drawCircle(PALETTE[k % PALETTE.size].color, radius = side * 0.012f, center = Offset(x, y))
+                        }
                     }
                 }
             }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BigButton("↺ " + s.t(S.clearAll), color = Color.Gray, modifier = Modifier.weight(1f)) {
+                    playing = false
+                    for (i in fills.indices) fills[i] = Color.White
+                }
+                if (!playing) {
+                    BigButton("✔ " + s.t(S.done), color = Good, modifier = Modifier.weight(1f)) {
+                        s.say(S.great)
+                        celebrate = true
+                        playing = true
+                        if (pic !in awarded && fills.any { it != Color.White }) {
+                            awarded.add(pic); s.award(Act.COLOURING)
+                        }
+                    }
+                } else {
+                    BigButton("🎨 " + s.t(S.colourAgain), color = Indigo, modifier = Modifier.weight(1f)) { playing = false }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
             Text("🖌️ " + brush.label.get(s.lang), Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             PALETTE.chunked(6).forEach { row ->
@@ -595,20 +652,43 @@ fun ColouringScreen(s: AppState) {
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            BigButton("↺ " + s.t(S.clearAll), color = Color.Gray, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                for (i in fills.indices) fills[i] = Color.White
-            }
-            Spacer(Modifier.height(8.dp))
-            BigButton("✔ " + s.t(S.done), color = Good, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                s.say(S.great)
-                celebrate = true
-                if (pic !in awarded && fills.any { it != Color.White }) {
-                    awarded.add(pic); s.award(Act.COLOURING)
-                }
-            }
             Spacer(Modifier.height(16.dp))
         }
         Celebrate(celebrate)
+    }
+}
+
+fun groupBounds(paths: List<Path>, from: Int, to: Int): Rect {
+    var r: Rect? = null
+    for (i in from..to) {
+        if (i !in paths.indices) continue
+        val b = paths[i].getBounds()
+        r = r?.let { Rect(minOf(it.left, b.left), minOf(it.top, b.top), maxOf(it.right, b.right), maxOf(it.bottom, b.bottom)) } ?: b
+    }
+    return r ?: Rect.Zero
+}
+
+/** Moves a group of picture parts; t runs 0→1 and repeats. */
+fun DrawTransform.applyMove(kind: Anim, t: Float, side: Float, b: Rect) {
+    val ph = (2.0 * PI * t).toFloat()
+    val base = Offset(b.center.x, b.bottom)
+    when (kind) {
+        Anim.SWIM -> { translate(sin(ph) * 0.1f * side, sin(2 * ph) * 0.03f * side); rotate(cos(ph) * 6f, b.center) }
+        Anim.DRIVE -> translate(sin(ph) * 0.12f * side, -abs(sin(8 * ph)) * 0.008f * side)
+        Anim.FLY -> translate(sin(16 * ph) * 0.004f * side, -(0.5f - 0.5f * cos(ph)) * 0.18f * side)
+        Anim.FLAP -> { translate(0f, sin(ph) * 0.04f * side); scale(0.6f + 0.4f * abs(cos(2 * ph)), 1f, b.center) }
+        Anim.FLOAT -> translate(sin(ph) * 0.02f * side, sin(ph) * 0.05f * side)
+        Anim.ROCK -> rotate(sin(ph) * 7f, base)
+        Anim.BOUNCE -> {
+            val h = abs(sin(2 * ph))
+            translate(0f, -h * 0.1f * side)
+            scale(1f + 0.06f * (1f - h), 1f - 0.06f * (1f - h), base)
+        }
+        Anim.PULSE -> { val k = 1f + 0.1f * sin(2 * ph); scale(k, k, b.center) }
+        Anim.SPIN -> rotate(360f * t, b.center)
+        Anim.SWAY -> rotate(sin(ph) * 5f, base)
+        Anim.HOP -> translate(sin(ph) * 0.06f * side, -abs(sin(2 * ph)) * 0.1f * side)
+        Anim.DRIFT -> translate(sin(ph) * 0.08f * side, 0f)
+        Anim.FALL -> translate(0f, t * 0.3f * side)
     }
 }

@@ -307,6 +307,187 @@ val PICTURES = listOf(
             Part.C(0.82f, 0.8f, 0.055f),
         )
     ),
+    Picture(
+        L("Sun", "సూర్యుడు", "सूरज"),
+        listOf<Part>(Part.R(0f, 0f, 1f, 1f)) + rays(0.5f, 0.5f, 0.27f, 0.43f, 8) + listOf<Part>(
+            Part.C(0.5f, 0.5f, 0.22f), Part.C(0.42f, 0.45f, 0.03f), Part.C(0.58f, 0.45f, 0.03f),
+            Part.O(0.4f, 0.55f, 0.6f, 0.63f), Part.O(0.02f, 0.82f, 0.3f, 0.94f), Part.O(0.7f, 0.84f, 0.98f, 0.96f),
+        )
+    ),
+    Picture(
+        L("Duck", "బాతు", "बत्तख"), listOf(
+            Part.R(0f, 0f, 1f, 0.6f), Part.R(0f, 0.6f, 1f, 1f),
+            Part.P(0.22f, 0.56f, 0.1f, 0.42f, 0.3f, 0.5f),
+            Part.O(0.18f, 0.44f, 0.74f, 0.74f), Part.C(0.7f, 0.36f, 0.12f),
+            Part.P(0.79f, 0.33f, 0.94f, 0.38f, 0.79f, 0.42f), Part.C(0.72f, 0.32f, 0.022f),
+            Part.O(0.32f, 0.5f, 0.58f, 0.64f), Part.C(0.12f, 0.12f, 0.07f),
+        )
+    ),
+    Picture(
+        L("Snail", "నత్త", "घोंघा"), listOf(
+            Part.R(0f, 0f, 1f, 0.75f), Part.R(0f, 0.75f, 1f, 1f),
+            Part.P(0.2f, 0.55f, 0.12f, 0.38f, 0.14f, 0.37f, 0.23f, 0.55f),
+            Part.P(0.25f, 0.55f, 0.24f, 0.37f, 0.26f, 0.37f, 0.28f, 0.55f),
+            Part.O(0.1f, 0.62f, 0.85f, 0.77f), Part.C(0.22f, 0.6f, 0.08f),
+            Part.C(0.55f, 0.52f, 0.2f), Part.C(0.57f, 0.52f, 0.13f), Part.C(0.59f, 0.52f, 0.06f),
+            Part.C(0.2f, 0.58f, 0.015f), Part.C(0.13f, 0.375f, 0.02f), Part.C(0.25f, 0.37f, 0.02f),
+        )
+    ),
+    Picture(
+        L("Turtle", "తాబేలు", "कछुआ"), listOf(
+            Part.R(0f, 0f, 1f, 0.72f), Part.R(0f, 0.72f, 1f, 1f),
+            Part.O(0.22f, 0.6f, 0.34f, 0.78f), Part.O(0.62f, 0.6f, 0.74f, 0.78f),
+            Part.C(0.84f, 0.52f, 0.08f), Part.P(0.15f, 0.6f, 0.06f, 0.64f, 0.15f, 0.66f),
+            Part.O(0.14f, 0.32f, 0.86f, 0.68f),
+            Part.C(0.38f, 0.46f, 0.07f), Part.C(0.6f, 0.46f, 0.07f), Part.C(0.5f, 0.58f, 0.06f),
+            Part.C(0.87f, 0.5f, 0.015f),
+        )
+    ),
+    Picture(
+        L("Ladybug", "లేడీబగ్", "लेडीबग"), listOf(
+            Part.R(0f, 0f, 1f, 1f), Part.O(0.05f, 0.15f, 0.95f, 0.9f),
+            Part.P(0.45f, 0.26f, 0.4f, 0.12f, 0.42f, 0.11f, 0.48f, 0.25f),
+            Part.P(0.55f, 0.26f, 0.6f, 0.12f, 0.58f, 0.11f, 0.52f, 0.25f),
+            Part.C(0.5f, 0.3f, 0.09f),
+            Part.O(0.28f, 0.32f, 0.52f, 0.8f), Part.O(0.48f, 0.32f, 0.72f, 0.8f),
+            Part.C(0.38f, 0.45f, 0.04f), Part.C(0.62f, 0.45f, 0.04f), Part.C(0.36f, 0.62f, 0.035f),
+            Part.C(0.64f, 0.62f, 0.035f), Part.C(0.42f, 0.73f, 0.025f), Part.C(0.58f, 0.73f, 0.025f),
+        )
+    ),
+    Picture(
+        L("Bird", "పక్షి", "चिड़िया"), listOf(
+            Part.R(0f, 0f, 1f, 1f), Part.P(0f, 0.72f, 1f, 0.62f, 1f, 0.67f, 0f, 0.77f),
+            Part.O(0.75f, 0.55f, 0.9f, 0.63f),
+            Part.P(0.3f, 0.55f, 0.12f, 0.62f, 0.16f, 0.68f),
+            Part.O(0.28f, 0.4f, 0.66f, 0.66f), Part.C(0.65f, 0.38f, 0.1f),
+            Part.P(0.73f, 0.35f, 0.85f, 0.39f, 0.73f, 0.42f), Part.O(0.35f, 0.46f, 0.56f, 0.6f),
+            Part.C(0.67f, 0.35f, 0.018f), Part.C(0.15f, 0.15f, 0.07f),
+        )
+    ),
+    Picture(
+        L("Owl", "గుడ్లగూబ", "उल्लू"), listOf(
+            Part.R(0f, 0f, 1f, 1f), Part.C(0.82f, 0.16f, 0.08f), Part.R(0f, 0.82f, 1f, 0.88f),
+            Part.P(0.3f, 0.3f, 0.32f, 0.14f, 0.42f, 0.26f), Part.P(0.7f, 0.3f, 0.68f, 0.14f, 0.58f, 0.26f),
+            Part.O(0.26f, 0.2f, 0.74f, 0.86f), Part.O(0.36f, 0.5f, 0.64f, 0.82f),
+            Part.C(0.41f, 0.37f, 0.08f), Part.C(0.59f, 0.37f, 0.08f),
+            Part.C(0.41f, 0.37f, 0.035f), Part.C(0.59f, 0.37f, 0.035f),
+            Part.P(0.47f, 0.45f, 0.53f, 0.45f, 0.5f, 0.52f),
+            Part.O(0.38f, 0.82f, 0.46f, 0.88f), Part.O(0.54f, 0.82f, 0.62f, 0.88f),
+        )
+    ),
+    Picture(
+        L("Elephant", "ఏనుగు", "हाथी"), listOf(
+            Part.R(0f, 0f, 1f, 0.78f), Part.R(0f, 0.78f, 1f, 1f),
+            Part.R(0.22f, 0.6f, 0.32f, 0.82f), Part.R(0.36f, 0.6f, 0.46f, 0.82f),
+            Part.R(0.5f, 0.6f, 0.6f, 0.82f), Part.R(0.62f, 0.6f, 0.71f, 0.8f),
+            Part.P(0.15f, 0.45f, 0.08f, 0.6f, 0.11f, 0.6f),
+            Part.O(0.14f, 0.32f, 0.72f, 0.7f),
+            Part.P(0.78f, 0.45f, 0.9f, 0.5f, 0.92f, 0.78f, 0.86f, 0.78f, 0.84f, 0.55f, 0.74f, 0.52f),
+            Part.C(0.72f, 0.38f, 0.14f), Part.O(0.58f, 0.26f, 0.74f, 0.52f), Part.C(0.77f, 0.34f, 0.018f),
+        )
+    ),
+    Picture(
+        L("Rabbit", "కుందేలు", "खरगोश"), listOf(
+            Part.R(0f, 0f, 1f, 0.8f), Part.R(0f, 0.8f, 1f, 1f),
+            Part.O(0.36f, 0.06f, 0.46f, 0.36f), Part.O(0.54f, 0.06f, 0.64f, 0.36f),
+            Part.O(0.385f, 0.1f, 0.435f, 0.32f), Part.O(0.565f, 0.1f, 0.615f, 0.32f),
+            Part.O(0.3f, 0.5f, 0.7f, 0.84f), Part.C(0.7f, 0.74f, 0.05f), Part.C(0.5f, 0.42f, 0.15f),
+            Part.O(0.4f, 0.6f, 0.6f, 0.8f), Part.C(0.44f, 0.4f, 0.022f), Part.C(0.56f, 0.4f, 0.022f),
+            Part.P(0.48f, 0.47f, 0.52f, 0.47f, 0.5f, 0.5f),
+            Part.P(0.75f, 0.86f, 0.95f, 0.82f, 0.95f, 0.88f),
+        )
+    ),
+    Picture(
+        L("Teddy bear", "టెడ్డీ బేర్", "टेडी बियर"), listOf(
+            Part.R(0f, 0f, 1f, 1f), Part.C(0.33f, 0.18f, 0.08f), Part.C(0.67f, 0.18f, 0.08f),
+            Part.O(0.16f, 0.5f, 0.34f, 0.7f), Part.O(0.66f, 0.5f, 0.84f, 0.7f),
+            Part.C(0.36f, 0.86f, 0.08f), Part.C(0.64f, 0.86f, 0.08f),
+            Part.O(0.28f, 0.45f, 0.72f, 0.88f), Part.O(0.38f, 0.55f, 0.62f, 0.8f),
+            Part.C(0.5f, 0.32f, 0.18f), Part.O(0.42f, 0.34f, 0.58f, 0.46f), Part.O(0.47f, 0.35f, 0.53f, 0.39f),
+            Part.C(0.43f, 0.28f, 0.02f), Part.C(0.57f, 0.28f, 0.02f),
+        )
+    ),
+    Picture(
+        L("Night star", "రాత్రి నక్షత్రం", "रात का तारा"), listOf(
+            Part.R(0f, 0f, 1f, 1f), Part.C(0.2f, 0.2f, 0.1f), Part.C(0.25f, 0.17f, 0.085f),
+            Part.C(0.8f, 0.15f, 0.025f), Part.C(0.15f, 0.72f, 0.025f), Part.C(0.86f, 0.82f, 0.025f), Part.C(0.6f, 0.1f, 0.02f),
+            starPart(0.55f, 0.56f, 0.3f),
+        )
+    ),
+    Picture(
+        L("Umbrella", "గొడుగు", "छाता"),
+        listOf<Part>(
+            Part.R(0f, 0f, 1f, 1f),
+            Part.O(0.08f, 0.08f, 0.11f, 0.14f), Part.O(0.28f, 0.03f, 0.31f, 0.09f), Part.O(0.84f, 0.1f, 0.87f, 0.16f),
+            Part.O(0.13f, 0.36f, 0.16f, 0.42f), Part.O(0.87f, 0.42f, 0.9f, 0.48f), Part.O(0.68f, 0.05f, 0.71f, 0.11f),
+            Part.R(0.49f, 0.45f, 0.51f, 0.82f), Part.R(0.42f, 0.8f, 0.51f, 0.83f),
+        ) + (0 until 4).map { wedge(0.5f, 0.47f, 0.38f, 180f + it * 45f, 225f + it * 45f) } +
+            listOf<Part>(Part.O(0.25f, 0.88f, 0.75f, 0.96f))
+    ),
+    Picture(
+        L("Cupcake", "కప్ కేక్", "कपकेक"), listOf(
+            Part.R(0f, 0f, 1f, 1f), Part.P(0.28f, 0.55f, 0.72f, 0.55f, 0.66f, 0.88f, 0.34f, 0.88f),
+            Part.O(0.22f, 0.42f, 0.78f, 0.6f), Part.O(0.3f, 0.3f, 0.7f, 0.48f), Part.O(0.38f, 0.2f, 0.62f, 0.34f),
+            Part.C(0.5f, 0.16f, 0.05f), Part.P(0.5f, 0.12f, 0.56f, 0.04f, 0.57f, 0.05f, 0.51f, 0.12f),
+            Part.R(0.35f, 0.47f, 0.38f, 0.5f), Part.R(0.6f, 0.5f, 0.63f, 0.53f), Part.R(0.45f, 0.38f, 0.48f, 0.41f),
+        )
+    ),
+    Picture(
+        L("Truck", "లారీ", "ट्रक"), listOf(
+            Part.R(0f, 0f, 1f, 0.76f), Part.R(0f, 0.76f, 1f, 1f),
+            Part.R(0.06f, 0.38f, 0.6f, 0.72f),
+            Part.P(0.6f, 0.72f, 0.6f, 0.45f, 0.78f, 0.45f, 0.9f, 0.58f, 0.9f, 0.72f),
+            Part.P(0.64f, 0.48f, 0.76f, 0.48f, 0.85f, 0.58f, 0.64f, 0.58f),
+            Part.C(0.2f, 0.74f, 0.07f), Part.C(0.45f, 0.74f, 0.07f), Part.C(0.76f, 0.74f, 0.07f),
+            Part.C(0.88f, 0.65f, 0.02f), Part.C(0.15f, 0.13f, 0.07f),
+        )
+    ),
+    Picture(
+        L("Bus", "బస్సు", "बस"), listOf(
+            Part.R(0f, 0f, 1f, 0.76f), Part.R(0f, 0.76f, 1f, 1f),
+            Part.R(0.06f, 0.32f, 0.92f, 0.72f),
+            Part.R(0.1f, 0.38f, 0.24f, 0.5f), Part.R(0.28f, 0.38f, 0.42f, 0.5f),
+            Part.R(0.46f, 0.38f, 0.6f, 0.5f), Part.R(0.64f, 0.38f, 0.76f, 0.5f),
+            Part.R(0.8f, 0.38f, 0.89f, 0.68f), Part.R(0.06f, 0.56f, 0.8f, 0.6f),
+            Part.C(0.24f, 0.74f, 0.07f), Part.C(0.72f, 0.74f, 0.07f), Part.O(0.6f, 0.08f, 0.9f, 0.2f),
+        )
+    ),
+    Picture(
+        L("Helicopter", "హెలికాప్టర్", "हेलीकॉप्टर"), listOf(
+            Part.R(0f, 0f, 1f, 1f), Part.O(0.05f, 0.72f, 0.35f, 0.84f), Part.O(0.62f, 0.1f, 0.95f, 0.22f),
+            Part.R(0.1f, 0.44f, 0.45f, 0.5f), Part.P(0.08f, 0.32f, 0.16f, 0.44f, 0.08f, 0.5f),
+            Part.R(0.53f, 0.28f, 0.57f, 0.36f), Part.R(0.25f, 0.25f, 0.85f, 0.29f),
+            Part.R(0.38f, 0.7f, 0.75f, 0.73f), Part.R(0.45f, 0.62f, 0.47f, 0.7f), Part.R(0.66f, 0.62f, 0.68f, 0.7f),
+            Part.O(0.38f, 0.34f, 0.8f, 0.66f), Part.O(0.6f, 0.38f, 0.76f, 0.52f),
+        )
+    ),
+    Picture(
+        L("Aeroplane", "విమానం", "हवाई जहाज़"), listOf(
+            Part.R(0f, 0f, 1f, 1f), Part.O(0.05f, 0.1f, 0.35f, 0.22f), Part.O(0.6f, 0.76f, 0.95f, 0.88f),
+            Part.P(0.45f, 0.48f, 0.62f, 0.48f, 0.5f, 0.3f), Part.P(0.1f, 0.5f, 0.06f, 0.3f, 0.2f, 0.48f),
+            Part.O(0.08f, 0.42f, 0.9f, 0.58f), Part.P(0.42f, 0.52f, 0.6f, 0.52f, 0.48f, 0.75f),
+            Part.C(0.55f, 0.48f, 0.02f), Part.C(0.63f, 0.48f, 0.02f), Part.C(0.71f, 0.48f, 0.02f),
+            Part.O(0.78f, 0.44f, 0.86f, 0.5f),
+        )
+    ),
+    Picture(
+        L("Snowman", "మంచు బొమ్మ", "स्नोमैन"), listOf(
+            Part.R(0f, 0f, 1f, 0.75f), Part.R(0f, 0.75f, 1f, 1f),
+            Part.C(0.5f, 0.72f, 0.2f), Part.C(0.5f, 0.45f, 0.14f), Part.C(0.5f, 0.24f, 0.1f),
+            Part.R(0.36f, 0.13f, 0.64f, 0.16f), Part.R(0.41f, 0.02f, 0.59f, 0.14f),
+            Part.P(0.5f, 0.25f, 0.62f, 0.27f, 0.5f, 0.29f),
+            Part.C(0.46f, 0.21f, 0.015f), Part.C(0.54f, 0.21f, 0.015f),
+            Part.C(0.5f, 0.42f, 0.02f), Part.C(0.5f, 0.5f, 0.02f), Part.R(0.4f, 0.32f, 0.6f, 0.36f),
+        )
+    ),
+    Picture(
+        L("Watermelon", "పుచ్చకాయ", "तरबूज़"), listOf(
+            Part.R(0f, 0f, 1f, 1f),
+            wedge(0.5f, 0.32f, 0.42f, 0f, 180f), wedge(0.5f, 0.32f, 0.35f, 0f, 180f),
+            Part.O(0.34f, 0.4f, 0.37f, 0.45f), Part.O(0.46f, 0.46f, 0.49f, 0.51f), Part.O(0.58f, 0.42f, 0.61f, 0.47f),
+            Part.O(0.4f, 0.55f, 0.43f, 0.6f), Part.O(0.56f, 0.56f, 0.59f, 0.61f),
+        )
+    ),
 )
 
 /** Big palette for colouring: the 10 named colours plus shades. */
@@ -326,3 +507,81 @@ val PALETTE = COLOURS + listOf(
     ColourItem(L("light grey", "లేత బూడిద", "हल्का स्लेटी"), Color(0xFFD6D6D6)),
     ColourItem(L("gold", "బంగారు", "सुनहरा"), Color(0xFFD4A017)),
 )
+
+// ---------------------------------------------------------------- Shape helpers for pictures
+
+fun rays(cx: Float, cy: Float, rIn: Float, rOut: Float, n: Int): List<Part> = (0 until n).map { i ->
+    val a = Math.toRadians(i * 360.0 / n)
+    val w = Math.toRadians(360.0 / n / 4)
+    Part.P(
+        cx + (rIn * cos(a - w)).toFloat(), cy + (rIn * sin(a - w)).toFloat(),
+        cx + (rOut * cos(a)).toFloat(), cy + (rOut * sin(a)).toFloat(),
+        cx + (rIn * cos(a + w)).toFloat(), cy + (rIn * sin(a + w)).toFloat(),
+    )
+}
+
+/** Pie slice from angle a0 to a1 (degrees; 0 = right, 90 = down). */
+fun wedge(cx: Float, cy: Float, r: Float, a0: Float, a1: Float, steps: Int = 10): Part {
+    val pts = mutableListOf(cx, cy)
+    for (i in 0..steps) {
+        val a = Math.toRadians((a0 + (a1 - a0) * i / steps).toDouble())
+        pts.add(cx + (r * cos(a)).toFloat()); pts.add(cy + (r * sin(a)).toFloat())
+    }
+    return Part.P(*pts.toFloatArray())
+}
+
+fun starPart(cx: Float, cy: Float, r: Float): Part {
+    val pts = mutableListOf<Float>()
+    for (i in 0 until 10) {
+        val rr = if (i % 2 == 0) r else r * 0.42f
+        val a = Math.toRadians(-90.0 + i * 36.0)
+        pts.add(cx + (rr * cos(a)).toFloat()); pts.add(cy + (rr * sin(a)).toFloat())
+    }
+    return Part.P(*pts.toFloatArray())
+}
+
+// ---------------------------------------------------------------- Movement after colouring
+
+enum class Anim { SWIM, DRIVE, FLY, FLAP, FLOAT, ROCK, BOUNCE, PULSE, SPIN, SWAY, HOP, DRIFT, FALL }
+
+/** Parts [from]..[to] of a picture move together with [kind]. */
+class Move(val from: Int, val to: Int, val kind: Anim)
+
+private val MOVES: Map<String, List<Move>> = mapOf(
+    "House" to listOf(Move(2, 2, Anim.PULSE), Move(3, 7, Anim.BOUNCE)),
+    "Fish" to listOf(Move(1, 4, Anim.SWIM), Move(5, 6, Anim.FLOAT)),
+    "Flower" to listOf(Move(2, 11, Anim.SWAY), Move(12, 12, Anim.PULSE)),
+    "Car" to listOf(Move(2, 7, Anim.DRIVE)),
+    "Tree" to listOf(Move(2, 2, Anim.PULSE), Move(3, 10, Anim.SWAY)),
+    "Butterfly" to listOf(Move(1, 12, Anim.FLAP)),
+    "Boat" to listOf(Move(2, 2, Anim.PULSE), Move(3, 6, Anim.ROCK), Move(7, 8, Anim.DRIFT)),
+    "Ice cream" to listOf(Move(1, 6, Anim.BOUNCE)),
+    "Rocket" to listOf(Move(2, 4, Anim.PULSE), Move(5, 10, Anim.FLY)),
+    "Balloons" to listOf(Move(2, 7, Anim.FLOAT), Move(8, 8, Anim.PULSE)),
+    "Apple" to listOf(Move(1, 4, Anim.BOUNCE)),
+    "Cat" to listOf(Move(1, 10, Anim.ROCK)),
+    "Kite" to listOf(Move(1, 2, Anim.DRIFT), Move(3, 11, Anim.SWAY)),
+    "Train" to listOf(Move(3, 4, Anim.FLOAT), Move(5, 15, Anim.DRIVE)),
+    "Sun" to listOf(Move(1, 8, Anim.SPIN), Move(9, 12, Anim.PULSE), Move(13, 14, Anim.DRIFT)),
+    "Duck" to listOf(Move(2, 7, Anim.SWIM), Move(8, 8, Anim.PULSE)),
+    "Snail" to listOf(Move(2, 11, Anim.DRIFT)),
+    "Turtle" to listOf(Move(2, 11, Anim.DRIFT)),
+    "Ladybug" to listOf(Move(2, 12, Anim.ROCK)),
+    "Bird" to listOf(Move(3, 8, Anim.HOP), Move(9, 9, Anim.PULSE)),
+    "Owl" to listOf(Move(1, 1, Anim.PULSE), Move(3, 13, Anim.ROCK)),
+    "Elephant" to listOf(Move(2, 11, Anim.HOP)),
+    "Rabbit" to listOf(Move(2, 12, Anim.HOP)),
+    "Teddy bear" to listOf(Move(1, 13, Anim.ROCK)),
+    "Night star" to listOf(Move(1, 2, Anim.FLOAT), Move(3, 6, Anim.PULSE), Move(7, 7, Anim.SPIN)),
+    "Umbrella" to listOf(Move(1, 6, Anim.FALL), Move(7, 12, Anim.ROCK)),
+    "Cupcake" to listOf(Move(1, 9, Anim.BOUNCE)),
+    "Truck" to listOf(Move(2, 8, Anim.DRIVE), Move(9, 9, Anim.PULSE)),
+    "Bus" to listOf(Move(2, 10, Anim.DRIVE), Move(11, 11, Anim.DRIFT)),
+    "Helicopter" to listOf(Move(1, 2, Anim.DRIFT), Move(3, 11, Anim.FLOAT)),
+    "Aeroplane" to listOf(Move(1, 2, Anim.DRIFT), Move(3, 10, Anim.SWIM)),
+    "Snowman" to listOf(Move(2, 12, Anim.ROCK)),
+    "Watermelon" to listOf(Move(1, 7, Anim.BOUNCE)),
+)
+
+val Picture.moves: List<Move>
+    get() = MOVES[name.en] ?: listOf(Move(1, parts.size - 1, Anim.BOUNCE))
